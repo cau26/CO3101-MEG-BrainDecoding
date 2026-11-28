@@ -1,0 +1,35 @@
+\section{Experiments and Results}
+
+\subsection{\textbf{Experimental Setup}}
+
+\subsubsection{LLM and Prompt Configuration}
+\textit{[TODO: Cấu hình siêu tham số huấn luyện (batch size, learning rate, số epoch tối đa, seed=42) và bảng tổng hợp A0--A5, G100.]}
+
+\subsubsection{Execution Limits and Reproducibility}
+\textit{[TODO: Thiết lập phần cứng chạy thực nghiệm (GPU T4 trên Colab) và cơ chế đảm bảo tính tái lập.]}
+
+\subsection{\textbf{Benchmark Baseline Results}}
+
+\subsubsection{Execution Environment}
+\textit{[TODO: Môi trường thực thi và thời gian huấn luyện từng cấu hình.]}
+
+\subsubsection{Metrics}
+\textit{[TODO: Định nghĩa các độ đo đánh giá: F1-macro, Accuracy, Balanced Accuracy, Top-5/Top-10 accuracy (cho phoneme) và khoảng tin cậy bootstrap 95\%.]}
+
+\subsubsection{Toy Diffusion 2D}
+\textit{[TODO: Bảng và biểu đồ kết quả tác vụ Speech Detection (A0--A5) kèm khoảng tin cậy bootstrap 95\%.]}
+
+\subsubsection{Reduced Fashion-MNIST}
+\textit{[TODO: Bảng và biểu đồ kết quả tác vụ Phoneme Classification (A0--A5 và G100) kèm khoảng tin cậy bootstrap 95\%.]}
+
+\subsubsection{Using Baselines Inside the Loop}
+\textit{[TODO: So sánh ghép cặp (paired bootstrap) giữa các cấu hình (A2 vs A1, A3 vs A1, A4 vs A3, A5 vs A4) và so sánh G100 với các nghiên cứu trước.]}
+
+\subsubsection{Limitations of Baseline Results}
+\textit{[TODO: Nhận xét các hạn chế của kết quả cơ sở và tác động của SNR thấp ở từng cửa sổ đơn lẻ 0,5 s.]}
+
+\subsection{\textbf{End-to-End Loop Execution and Preliminary Findings}}
+\textit{[TODO: Phân tích đường cong huấn luyện (train loss, val F1-macro) và phân tích lỗi (F1 từng âm vị, ma trận nhầm lẫn, ranh giới tiếng nói).]}
+
+\subsection{\textbf{Discussion and Limitations}}
+\textit{[TODO: Thảo luận tổng hợp về ảnh hưởng của chuẩn hóa, PCA, trọng số lớp, tăng cường dữ liệu, gom nhóm G100 và các giới hạn hiện tại.]}

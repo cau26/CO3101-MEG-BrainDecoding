@@ -1,0 +1,53 @@
+\section{Implementation and Testing}
+
+\subsection{\textbf{Tech Stack and Repository Structure}}
+
+\subsubsection{Technology Stack}
+\textit{[TODO: Công nghệ sử dụng: Python, PyTorch (AMP float16), `pnpl==0.2.0`, `h5py`, `scikit-learn`, `matplotlib`, `pytest`.]}
+
+\subsubsection{Repository Structure and Configuration Management}
+\textit{[TODO: Trình bày cấu trúc thư mục repository (`src/`, `tests/`, `scripts/`, `notebooks/`, `results/`, `figures/`, `report/`).]}
+
+\subsection{\textbf{Core Infrastructure and Shared LLM Client}}
+
+\subsubsection{Unified Pydantic v2 Data Contracts}
+\textit{[TODO: Mô tả cấu hình thí nghiệm (`TASKS`, `EXPERIMENTS`) và định dạng lưu trữ JSON/NPZ/CSV.]}
+
+\subsubsection{Shared Multi-Provider LLM Client}
+\textit{[TODO: Mô tả thành phần quản lý dữ liệu `DataStore` và chuẩn hóa thống kê tập train.]}
+
+\subsubsection{Core Orchestrator and CLI}
+\textit{[TODO: Mô tả giao diện dòng lệnh CLI của \texttt{src/meg\_pipeline.py} (\texttt{download}, \texttt{run-all}, \texttt{summary}, \texttt{selftest}).]}
+
+\subsection{\textbf{Reasoning and Execution Agents}}
+
+\subsubsection{Planner, Idea Generator, and Novelty Checker}
+\textit{[TODO: Mô tả khối tiền xử lý `InputTransform` và phép chiếu PCA cố định.]}
+
+\subsubsection{Experiment Agent and Sandbox Runner}
+\textit{[TODO: Mô tả vòng lặp huấn luyện (AdamW, CosineAnnealingLR, early stopping theo val F1-macro) và đánh giá trên tập test.]}
+
+\subsubsection{Review Agent}
+\textit{[TODO: Mô tả quy trình tính khoảng tin cậy bootstrap 95\% (\texttt{analysis\_bootstrap.py}) và tổng hợp biểu đồ (\texttt{make\_figures.py}).]}
+
+\subsection{Benchmark Templates}
+
+\subsubsection{Unified Output Format}
+\textit{[TODO: Chuẩn hóa định dạng kết quả đầu ra cho từng cấu hình thí nghiệm.]}
+
+\subsubsection{Toy Diffusion 2D}
+\textit{[TODO: Chi tiết cài đặt cho tác vụ Speech Detection.]}
+
+\subsubsection{Reduced Fashion-MNIST}
+\textit{[TODO: Chi tiết cài đặt cho tác vụ Phoneme Classification (bao gồm gom nhóm G100).]}
+
+\subsection{\textbf{Unit and Integration Testing}}
+
+\subsubsection{Planner, Idea Generator, and Novelty Checker}
+\textit{[TODO: Kiểm thử đơn vị cho mô hình `MEGCNN`, số lượng tham số và `InputTransform`.]}
+
+\subsubsection{Experiment Agent and Sandbox Runner}
+\textit{[TODO: Kiểm thử pipeline huấn luyện/đánh giá với dữ liệu giả lập (`selftest`).]}
+
+\subsubsection{Core Orchestrator, Review Agent, and Full-Repository Summary}
+\textit{[TODO: Kết quả 21 kiểm thử đơn vị trong \texttt{tests/test\_pipeline.py} và \texttt{tests/test\_analysis.py}.]}

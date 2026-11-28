@@ -1,0 +1,34 @@
+\section{Proposed Methodology and System Design}
+
+\subsection{\textbf{Requirements Analysis}}
+
+\subsubsection{Functional Requirements}
+\textit{[TODO: Yêu cầu chức năng của pipeline tải dữ liệu, huấn luyện, đánh giá và sinh biểu đồ.]}
+
+\subsubsection{Non-Functional Requirements}
+\textit{[TODO: Yêu cầu phi chức năng: hiệu năng bộ nhớ GPU (float16 trên GPU), tính tái lập (seed, determinism), kiểm thử đơn vị.]}
+
+\subsubsection{Data Requirements}
+\textit{[TODO: Mô tả bộ dữ liệu LibriBrain 2025 (30 bản ghi train, validation Sherlock1 phiên 11, test Sherlock1 phiên 12, phân bố lớp speech và 39 phoneme).]}
+
+\subsubsection{Constraints}
+\textit{[TODO: Các ràng buộc về phần cứng (GPU T4 / RTX 4060), thời gian chạy và giới hạn dữ liệu.]}
+
+\subsection{\textbf{Problem Formulation: Baseline vs. Self-Evolving Loop}}
+
+\subsubsection{Baseline Formulation (4 Parameters)}
+\textit{[TODO: Mô tả mô hình cơ sở (A0 đoán lớp phổ biến nhất, A1 global z-score + PCA 64 + CNN 1D).]}
+
+\subsubsection{Proposed Self-Evolving Formulation (8+ Parameters)}
+\textit{[TODO: Mô tả các cấu hình cải tiến có hệ thống (A2 không PCA, A3 instance norm, A4 trọng số lớp $1/\sqrt{n_c}$, A5 tăng cường dữ liệu, G100 trung bình 100 cửa sổ).]}
+
+\subsection{\textbf{System Design}}
+
+\subsubsection{System Architecture Overview}
+\textit{[TODO: Sơ đồ tổng quan kiến trúc luồng xử lý từ dữ liệu thô HDF5 đến dự đoán và đánh giá.]}
+
+\subsubsection{Component Design}
+\textit{[TODO: Thiết kế chi tiết các khối: DataStore trên GPU, InputTransform (global/instance norm + PCA cố định), MEGCNN 4 khối tích chập 1D, Data Augmentation.]}
+
+\subsubsection{Data Flow, Node Lifecycle, and Unified Data Contracts}
+\textit{[TODO: Mô tả luồng dữ liệu, định dạng đầu vào/đầu ra và quy trình lưu trữ kết quả (\texttt{test.json}, \texttt{test\_predictions.npz}, \texttt{best.pt}).]}

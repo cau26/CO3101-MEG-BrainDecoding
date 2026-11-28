@@ -1,0 +1,25 @@
+[project]
+name = "dath-meg-brain-decoding"
+version = "0.1.0"
+description = "Brain Decoding from MEG on LibriBrain 2025 (CO3101 - Group 1 - HK261)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pnpl==0.2.0",
+    "torch>=2.2",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "h5py>=3.10",
+    "scikit-learn>=1.4",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

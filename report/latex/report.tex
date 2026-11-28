@@ -1,0 +1,113 @@
+% 'draft' mode can be used to speed up compilation
+\documentclass[twoside,final]{hcmut-report}
+\usepackage{codespace}
+\graphicspath{{graphics/}{../../figures/}}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{subcaption}
+\usepackage{tabularx}
+\usepackage{multirow}
+\floatname{algorithm}{Algorithm}
+
+% Encodings & Symbols
+\usepackage{gensymb,textcomp}
+
+% Tables & Lists
+\usepackage{array,longtable,multicol,multirow,siunitx,tabularx}
+\usepackage{enumitem}
+
+% Graphics & Floats
+\usepackage{caption,float}
+\usepackage[export]{adjustbox}
+
+% References
+\usepackage[nameinlink]{cleveref}
+
+% Report Metadata
+\coursename{Programming Integration Project}
+\reporttype{Final Report}
+\title{Brain Decoding from MEG Signals on LibriBrain 2025}
+\advisor{%
+  & Trần Tuấn Anh \\
+  & Mai Xuân Toàn \\
+  & Trần Hồng Tài \\
+}
+\stuname{%
+  & Trương Hữu Quốc Gia Bình & 2310314 \\
+  & Nguyễn Hữu Cầu & 2352129 \\
+}
+\reporttime{November 2026}
+
+\setlength{\emergencystretch}{3em}
+\AtBeginDocument{\counterwithin{lstlisting}{section}}
+
+\begin{document}
+\coverpage
+
+% ----------------------------------------------------------------------
+% FRONT MATTER (Roman numerals: i, ii, ...)
+% ----------------------------------------------------------------------
+\pagenumbering{roman}
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+\textit{[TODO: Viết tóm tắt (150--250 từ) bằng tiếng Việt trình bày: (1) Bài toán Speech Detection và Phoneme Classification từ tín hiệu MEG trên bộ dữ liệu LibriBrain 2025; (2) Phương pháp chuẩn hóa, PCA, kiến trúc CNN 1D và các cấu hình thực nghiệm A0--A5, G100; (3) Kết quả chính và kết luận sau khi hoàn thiện các Chương 1--6.]}
+
+% ----------------------------------------------------------------------
+% TABLE OF CONTENTS / FIGURES / TABLES
+% ----------------------------------------------------------------------
+\clearpage
+\tableofcontents
+
+\clearpage
+\listoffigures
+\addcontentsline{toc}{section}{List of Figures}
+
+\clearpage
+\listoftables
+\addcontentsline{toc}{section}{List of Tables}
+
+% ----------------------------------------------------------------------
+% MAIN CHAPTERS (Arabic numerals: 1, 2, 3, ...)
+% ----------------------------------------------------------------------
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/ch1_introduction}
+
+\clearpage
+\input{chapters/ch2_background}
+
+\clearpage
+\input{chapters/ch3_method}
+
+\clearpage
+\input{chapters/ch4_implementation}
+
+\clearpage
+\input{chapters/ch5_experiments}
+
+\clearpage
+\input{chapters/ch6_conclusion}
+
+% ----------------------------------------------------------------------
+% REFERENCES
+% ----------------------------------------------------------------------
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{todo_ref}
+\textit{[TODO: Bổ sung tài liệu tham khảo cho bài toán Brain Decoding from MEG, bộ dữ liệu LibriBrain 2025 và các mô hình nền tảng liên quan.]}
+
+\end{thebibliography}
+
+% ----------------------------------------------------------------------
+% APPENDICES
+% ----------------------------------------------------------------------
+\clearpage
+\appendix
+\input{chapters/appendix_a_code}
+
+\clearpage
+\input{chapters/appendix_b_timeline}
+
+\end{document}

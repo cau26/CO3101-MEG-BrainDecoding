@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Data, Archive & Large Binaries
+data/
+archive/
+*.h5
+*.hdf5
+*.npz
+*.npy
+*.pt
+*.pth
+*.zip
+
+# Keep folder structure
+!checkpoints/.gitkeep
+!data/.gitkeep
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

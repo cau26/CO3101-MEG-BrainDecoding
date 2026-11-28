@@ -1,0 +1,10 @@
+# Install PyTorch with CUDA first for local NVIDIA GPU (e.g., RTX 4060):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+# Then install the remaining dependencies:
+pnpl==0.2.0
+numpy>=1.26
+pandas>=2.1
+h5py>=3.10
+scikit-learn>=1.4
+matplotlib>=3.8
+pytest>=8.0

@@ -284,10 +284,15 @@ def pool_stats(stats: list) -> tuple:
 
 
 class DataStore:
-    """Tin hieu da chuan hoa global cua nhieu ban ghi, noi lien nhau theo truc thoi gian, nam tren 1 thiet bi."""
+    """Tin hieu da chuan hoa global cua nhieu ban ghi, noi lien nhau theo truc thoi gian.
+
+    `device` la thiet bi tinh toan (cac lo tra ve nam tren do). `store_device` la noi giu du lieu:
+    mac dinh trung voi `device`; dat "cpu" khi GPU khong du bo nho (vd. GPU 8 GB) - du lieu nam
+    tren RAM, moi lo duoc cat tren CPU roi chuyen len GPU."""
 
     def __init__(self, data: str, run_keys: list, mean: np.ndarray, std: np.ndarray,
-                 device: torch.device, dtype=torch.float16, chunk: int = 60000):
+                 device: torch.device, dtype=torch.float16, chunk: int = 60000,
+                 store_device: torch.device | None = None):
         self.keys = list(run_keys)
         self.lengths = []
         for rk in self.keys:
@@ -296,8 +301,10 @@ class DataStore:
         self.offsets = np.concatenate([[0], np.cumsum(self.lengths)[:-1]]).astype(np.int64)
         total = int(sum(self.lengths))
         self.device = device
-        self.X = torch.empty((N_CH, total), dtype=dtype, device=device)
-        self.S = torch.full((total,), -1, dtype=torch.int8, device=device)
+        self.store_device = torch.device(store_device) if store_device is not None else device
+        sd = self.store_device
+        self.X = torch.empty((N_CH, total), dtype=dtype, device=sd)
+        self.S = torch.full((total,), -1, dtype=torch.int8, device=sd)
         mean32 = mean.astype(np.float32)[:, None]
         std32 = std.astype(np.float32)[:, None]
         for rk, off, n in zip(self.keys, self.offsets, self.lengths):
@@ -308,8 +315,8 @@ class DataStore:
                     x = (x - mean32) / std32
                     np.nan_to_num(x, copy=False, nan=0.0, posinf=CLIP, neginf=-CLIP)
                     np.clip(x, -CLIP, CLIP, out=x)
-                    self.X[:, off + i: off + i + x.shape[1]] = torch.from_numpy(x).to(device=device, dtype=dtype)
-        self._ar = torch.arange(max(t["T"] for t in TASKS.values()), device=device)
+                    self.X[:, off + i: off + i + x.shape[1]] = torch.from_numpy(x).to(device=sd, dtype=dtype)
+        self._ar = torch.arange(max(t["T"] for t in TASKS.values()), device=sd)
 
     def offset(self, rk: tuple) -> int:
         return int(self.offsets[self.keys.index(rk)])
@@ -320,20 +327,23 @@ class DataStore:
     def set_speech_labels(self, rk: tuple, lab: np.ndarray) -> int:
         off, n = self.offset(rk), self.length(rk)
         usable = min(len(lab), n)
-        self.S[off:off + usable] = torch.from_numpy(lab[:usable].astype(np.int8)).to(self.device)
+        self.S[off:off + usable] = torch.from_numpy(lab[:usable].astype(np.int8)).to(self.store_device)
         return usable
 
     def _index(self, starts: torch.Tensor, T: int) -> torch.Tensor:
+        starts = starts.to(self.store_device)
         return (starts[:, None] + self._ar[:T][None, :]).reshape(-1)
 
     def windows(self, starts: torch.Tensor, T: int) -> torch.Tensor:
-        """(B,) chi so bat dau -> (B, 306, T) float32."""
+        """(B,) chi so bat dau -> (B, 306, T) float32 tren `device`."""
         idx = self._index(starts, T)
         x = self.X.index_select(1, idx).view(N_CH, starts.numel(), T)
+        x = x.to(self.device, non_blocking=True)
         return x.permute(1, 0, 2).float().contiguous()
 
     def speech_labels(self, starts: torch.Tensor, T: int) -> torch.Tensor:
-        return self.S.index_select(0, self._index(starts, T)).view(starts.numel(), T).long()
+        lab = self.S.index_select(0, self._index(starts, T)).view(starts.numel(), T)
+        return lab.to(self.device, non_blocking=True).long()
 
     @property
     def gpu_bytes(self) -> int:
@@ -925,8 +935,10 @@ def prepare(args, consts: dict, splits: dict, device: torch.device):
         f"kenh phuong sai 0: {zero_ch}")
 
     t0 = time.time()
-    store = DataStore(args.data, all_keys, mean, std, device)
-    log(f"Da nap {len(all_keys)} ban ghi len {device} ({store.gpu_bytes / 2 ** 30:.2f} GiB, {time.time() - t0:.0f}s)")
+    store_device = pick_store_device(args.store_device, device,
+                                     sum(lengths[rk] for rk in all_keys) * per_sample)
+    store = DataStore(args.data, all_keys, mean, std, device, store_device=store_device)
+    log(f"Da nap {len(all_keys)} ban ghi len {store_device} (tinh toan tren {device}) ({store.gpu_bytes / 2 ** 30:.2f} GiB, {time.time() - t0:.0f}s)")
 
     speech_cache = {}
     for rk in all_keys:
@@ -1074,6 +1086,20 @@ def pick_device(name: str) -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def pick_store_device(name: str, device: torch.device, need_bytes: int, reserve_gib: float = 2.5) -> torch.device:
+    """Noi giu kho du lieu. "auto": GPU neu con du bo nho (chua `reserve_gib` cho mo hinh), nguoc lai RAM."""
+    if name != "auto":
+        return torch.device(name)
+    if device.type != "cuda":
+        return device
+    free, total = torch.cuda.mem_get_info(device)
+    if need_bytes + reserve_gib * 2 ** 30 <= free:
+        return device
+    log(f"GPU chi con {free / 2 ** 30:.1f}/{total / 2 ** 30:.1f} GiB, kho du lieu can "
+        f"{need_bytes / 2 ** 30:.1f} GiB -> giu du lieu tren RAM (cpu), tinh toan tren GPU")
+    return torch.device("cpu")
+
+
 def environment_info(device: torch.device) -> dict:
     info = dict(python=sys.version.split()[0], torch=torch.__version__, numpy=np.__version__,
                 platform=platform.platform(), device=str(device))
@@ -1158,6 +1184,8 @@ def build_parser() -> argparse.ArgumentParser:
         r.add_argument("--tasks", nargs="+", default=["speech", "phoneme"], choices=list(TASKS))
         r.add_argument("--exps", nargs="+", default=None, choices=list(EXPERIMENTS))
         r.add_argument("--device", default="auto")
+        r.add_argument("--store-device", default="auto",
+                       help="Noi giu du lieu: auto (GPU neu du bo nho, khong thi RAM) | cuda | cpu")
         r.add_argument("--max-epochs", type=int, default=30)
         r.add_argument("--patience", type=int, default=5)
         r.add_argument("--max-epochs-group", type=int, default=80)

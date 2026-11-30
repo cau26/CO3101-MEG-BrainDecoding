@@ -1,6 +1,6 @@
-# Setup local Python virtual environment with CUDA PyTorch (for RTX 4060 / NVIDIA GPU)
+# Setup local Python virtual environment with CUDA PyTorch (NVIDIA GPU; cu128 cần cho RTX 50xx)
 param(
-    [string]$CudaIndex = "https://download.pytorch.org/whl/cu124",
+    [string]$CudaIndex = "https://download.pytorch.org/whl/cu128",
     [switch]$CpuOnly
 )
 

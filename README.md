@@ -4,6 +4,13 @@
 
 - **Thành viên:** Trương Hữu Quốc Gia Bình (2310314), Nguyễn Hữu Cầu (2352129)
 - **Giảng viên hướng dẫn:** Trần Tuấn Anh, Mai Xuân Toàn, Trần Hồng Tài
+- **Báo cáo cuối kỳ:** [report/Bao_cao_cuoi_ky_Nhom1.pdf](report/Bao_cao_cuoi_ky_Nhom1.pdf) (mã nguồn LaTeX trong `report/latex/`)
+
+## Kết quả chính (tập test `Sherlock1` phiên 12)
+
+- **Speech Detection:** tốt nhất `A2` (global z-score, 306 kênh, không PCA) — F1-macro **0,7433** (95% CI bootstrap: `[0,7274; 0,7594]`, so với mốc đoán lớp phổ biến `A0`: `0,4277`).
+- **Phoneme Classification (39 lớp):** từng cửa sổ đơn lẻ `A1–A5` đạt F1-macro **0,0375–0,0454** (mốc ngẫu nhiên `0,0256`); gom nhóm trung bình 100 cửa sổ **`G100`** đạt F1-macro **0,4879** (`0,4768 ± 0,0278` qua 10 lần gom, Accuracy **0,5978**, Top-5 **0,9321**).
+- Bảng đầy đủ: [results/summary.csv](results/summary.csv) | Bootstrap 95% CI: [results/bootstrap.json](results/bootstrap.json) | Biểu đồ: `figures/`.
 
 ## Cấu trúc thư mục
 
@@ -35,7 +42,7 @@
 
 1. Mở [notebooks/DATH_MEG_Colab.ipynb](notebooks/DATH_MEG_Colab.ipynb) trên Google Colab (chọn **T4 GPU**).
 2. `git clone` repo (hoặc upload thư mục `src/` và `tests/`).
-3. Chạy các ô theo thứ tự, bật lưu sang Google Drive ở ô cuối để không mất `results/` và `best.pt`, sau đó tải `DATH_MEG_results.zip` giải nén vào thư mục `results/` và `figures/` của repo này.
+3. Chạy các ô từ đầu đến hết ô khởi chạy Mục 2 (**không bấm *Run all*** vì Mục 2 chạy nền và ghi vào `run.log`); chờ chạy xong toàn bộ mới chạy tiếp Mục 3 và Mục 4 để tổng hợp, lưu Google Drive và tải `DATH_MEG_results.zip` về giải nén vào `results/` và `figures/`.
 
 ## Cài đặt môi trường Local (Windows + NVIDIA GPU)
 

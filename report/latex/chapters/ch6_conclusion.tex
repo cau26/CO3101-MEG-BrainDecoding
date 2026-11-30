@@ -1,7 +1,17 @@
 \section{Conclusion and Future Work}
 
 \subsection{\textbf{Conclusion}}
-\textit{[TODO: Tóm tắt các đóng góp chính và kết luận cho hai bài toán Speech Detection và Phoneme Classification trên LibriBrain 2025.]}
+Đồ án đã xây dựng thành công từ đầu một quy trình hoàn chỉnh, tái lập được và kiểm thử tự động ($21$ unit tests) cho hai bài toán giải mã tín hiệu MEG trên bộ dữ liệu LibriBrain 2025:
+\begin{itemize}
+  \item \textbf{Speech Detection:} Mô hình CNN 1D gọn nhẹ không PCA (A2, $398.594$ tham số) đạt F1-macro \textbf{0,7433} (95\% CI: $[0,7274;\ 0,7594]$) trên tập test, vượt xa mốc đoán lớp phổ biến ($0{,}4277$). Phân tích bootstrap ghép cặp xác nhận việc giữ đủ $306$ kênh và dùng trọng số lớp $1/\sqrt{n_c}$ mang lại cải thiện có ý nghĩa thống kê, trong khi sai số tập trung ở vùng $\pm 0,1\,\text{s}$ quanh ranh giới tiếng nói/khoảng lặng.
+  \item \textbf{Phoneme Classification:} Thực nghiệm tách bạch rõ hai chế độ: trên từng cửa sổ đơn lẻ $0{,}5\,\text{s}$, F1-macro chỉ đạt $0{,}0375$--$0{,}0454$; khi áp dụng gom nhóm trung bình $100$ cửa sổ cùng nhãn (G100), F1-macro tăng lên \textbf{0,4879} ($0{,}4768 \pm 0{,}0278$ qua $10$ lần gom), Accuracy $0{,}5978$ và Top-5 đạt $0{,}9321$.
+\end{itemize}
 
-\subsection{\textbf{Future Work (Graduation Thesis Roadmap)}}
-\textit{[TODO: Đề xuất hướng phát triển tiếp theo (kiến trúc Transformer/Conformer, tự giám sát trên dữ liệu MEG không nhãn, học đa phiên/đa người tham gia).]}
+\subsection{\textbf{Future Work}}
+Từ các hạn chế đã chỉ ra, nhóm đề xuất 4 hướng phát triển tiếp theo:
+\begin{enumerate}
+  \item \textbf{Mở rộng dữ liệu huấn luyện:} Nạp dữ liệu theo lô từ đĩa hoặc dùng bộ nhớ lớn hơn để huấn luyện trên toàn bộ $84$ bản ghi ($>50$ giờ) của LibriBrain 2025 và chạy đa seed.
+  \item \textbf{Cải thiện ranh giới Speech Detection:} Thử nghiệm dịch nhãn theo độ trễ đáp ứng thần kinh ($\sim 100$--$150\,\text{ms}$) và hậu xử lý làm mượt chuỗi dự đoán (lọc trung vị hoặc mô hình Markov ẩn HMM).
+  \item \textbf{Kiến trúc mạnh hơn cho Phoneme G100:} Thử nghiệm các kiến trúc Conformer hoặc mô hình không gian trạng thái (S5) kết hợp mixup và ensemble theo hướng của MEGState~\cite{suzuki2025} và MEGConformer~\cite{zuazo2025}.
+  \item \textbf{Học tự giám sát và tổng quát hóa:} Khảo sát tiền huấn luyện tự giám sát trên tín hiệu MEG không nhãn và đánh giá khả năng chuyển giao giữa nhiều đối tượng tham gia (cross-subject).
+\end{enumerate}

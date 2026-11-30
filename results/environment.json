@@ -1,0 +1,9 @@
+{
+ "python": "3.13.16",
+ "torch": "2.14.1+cu130",
+ "numpy": "2.4.6",
+ "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+ "device": "cuda",
+ "gpu": "Tesla T4",
+ "pnpl": "0.2.0"
+}

@@ -1,0 +1,53 @@
+{
+ "task": "speech",
+ "exp": "A4",
+ "config": {
+  "norm": "instance",
+  "k": 64,
+  "class_weight": true,
+  "augment": false,
+  "group": 1
+ },
+ "T": 625,
+ "batch": 32,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "max_epochs": 30,
+ "patience": 5,
+ "n_params": 259202,
+ "n_train_windows": 21912,
+ "n_val_windows": 534,
+ "n_test_windows": 567,
+ "seed": 42,
+ "pca": {
+  "k": 64,
+  "train_variance_ratio": 0.9782045978104928,
+  "n_points": 1280000,
+  "val_variance_ratio": 0.9746002659123209,
+  "top_eigenvalues": [
+   52.346703855600296,
+   26.179735087721102,
+   23.944862653522428,
+   20.910811214356514,
+   16.740211699677847,
+   13.052283201157422,
+   12.632095905884963,
+   11.002095898642006,
+   10.665013358918232,
+   9.270894457018066
+  ],
+  "fit_seconds": 0.28632640838623047
+ },
+ "train_label_counts": [
+  3282941,
+  10412059
+ ],
+ "class_weights": [
+  1.2808054416038264,
+  0.7191945583961739
+ ],
+ "train_seconds": 190.9022786617279,
+ "epochs_run": 26,
+ "best_epoch": 20,
+ "best_val_f1_macro": 0.7323050262104989
+}

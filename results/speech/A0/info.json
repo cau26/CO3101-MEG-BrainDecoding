@@ -1,0 +1,9 @@
+{
+ "task": "speech",
+ "exp": "A0",
+ "train_label_counts": [
+  3282941,
+  10412059
+ ],
+ "majority_class": "speech"
+}

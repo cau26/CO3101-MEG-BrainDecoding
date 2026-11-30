@@ -1,0 +1,30 @@
+{
+ "task": "speech",
+ "exp": "A2",
+ "config": {
+  "norm": "global",
+  "k": 306,
+  "class_weight": false,
+  "augment": false,
+  "group": 1
+ },
+ "T": 625,
+ "batch": 32,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "max_epochs": 30,
+ "patience": 5,
+ "n_params": 398594,
+ "n_train_windows": 21912,
+ "n_val_windows": 534,
+ "n_test_windows": 567,
+ "seed": 42,
+ "train_label_counts": [
+  3282941,
+  10412059
+ ],
+ "train_seconds": 199.4392762184143,
+ "epochs_run": 28,
+ "best_epoch": 22,
+ "best_val_f1_macro": 0.7616065003485872
+}

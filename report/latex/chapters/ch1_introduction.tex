@@ -1,10 +1,34 @@
 \section{Introduction}
 
 \subsection{\textbf{Motivation}}
-\textit{[TODO: Trình bày bối cảnh và động lực nghiên cứu giải mã tín hiệu não (Brain Decoding) từ MEG, ứng dụng giao diện não--máy tính (BCI) và bài toán trên bộ dữ liệu LibriBrain 2025.]}
+Từ não đồ (Magnetoencephalography -- MEG) đo trực tiếp từ trường cực nhỏ sinh ra bởi hoạt động điện của quần thể nơ-ron vỏ não với độ phân giải thời gian cỡ mili-giây. Khác với fMRI có độ trễ huyết động học lớn hay EEG dễ bị suy giảm không gian qua hộp sọ, MEG cung cấp đồng thời độ phân giải thời gian cao và 306 kênh cảm biến phủ toàn bộ vùng vỏ não thính giác -- ngôn ngữ. Bài toán giải mã não (Brain Decoding) đặt câu hỏi: chỉ từ tín hiệu MEG thụ động khi người tham gia nghe lời nói tự nhiên, mô hình học sâu có thể khôi phục được trạng thái có tiếng nói hay không và nhận diện được âm vị đang được xử lý hay không.
+
+Sự ra đời của bộ dữ liệu LibriBrain 2025~\cite{ozdogan2025} với hơn 50 giờ ghi MEG trên cùng một người tham gia nghe sách nói \textit{Sherlock Holmes}, cùng cuộc thi chuẩn hóa PNPL 2025~\cite{landau2025}, tạo điều kiện thuận lợi để nghiên cứu một cách có hệ thống các yếu tố ảnh hưởng đến hiệu năng giải mã ngôn ngữ từ MEG.
 
 \subsection{\textbf{Problem Statement}}
-\textit{[TODO: Phát biểu chính thức hai bài toán: (1) Speech Detection (phát hiện tiếng nói / khoảng lặng theo từng điểm thời gian, cửa sổ 2,5 s = 625 điểm, 2 lớp) và (2) Phoneme Classification (phân loại 39 âm vị từ cửa sổ 0,5 s = 125 điểm), cùng các thách thức về tỉ lệ tín hiệu trên nhiễu (SNR) thấp và mất cân bằng lớp.]}
+Đồ án giải quyết hai bài toán chuẩn của cuộc thi PNPL trên LibriBrain 2025~\cite{landau2025}:
+\begin{enumerate}
+  \item \textbf{Speech Detection (Phát hiện tiếng nói):} Tại mỗi điểm thời gian lấy mẫu ở tần số $250\,\text{Hz}$ (cửa sổ không chồng lấn dài $2{,}5\,\text{s} = 625$ mẫu), dự đoán người tham gia đang nghe tiếng nói (nhãn $1$) hay khoảng lặng (nhãn $0$).
+  \item \textbf{Phoneme Classification (Phân loại âm vị):} Cho cửa sổ MEG dài $0{,}5\,\text{s}$ ($125$ mẫu ở $250\,\text{Hz}$) bắt đầu tại mốc khởi phát một âm vị, dự đoán âm vị đó thuộc $39$ lớp theo bảng ký hiệu ARPAbet.
+\end{enumerate}
+
+Các thách thức kỹ thuật chính bao gồm: (i) số chiều không gian -- thời gian lớn ($306$ kênh cảm biến); (ii) tỉ lệ tín hiệu trên nhiễu (SNR) rất thấp ở từng lượt nghe đơn lẻ; (iii) mất cân bằng lớp nghiêm trọng (tỉ lệ tiếng nói chiếm khoảng $75\%$ trong Speech Detection; âm vị phổ biến nhất \texttt{ah} nhiều gấp khoảng $190$ lần âm vị hiếm nhất \texttt{zh}); và (iv) độ trễ đáp ứng thần kinh cùng sai lệch phân bố giữa các phiên ghi khác nhau.
+
+\textbf{Mục tiêu và phạm vi đồ án:}
+\begin{itemize}
+  \item Xây dựng pipeline hoàn chỉnh từ dữ liệu thô HDF5 đến đánh giá và trực quan hóa, chạy được trên GPU miễn phí (Google Colab Tesla T4) với kho dữ liệu tối ưu bộ nhớ.
+  \item Hiện thực mô hình cơ sở CNN 1D giãn kết hợp PCA cho cả hai bài toán.
+  \item Thực hiện chuỗi thí nghiệm loại trừ có kiểm soát (\textit{ablation study}) để đo riêng đóng góp của từng kỹ thuật: bỏ PCA (A2), chuẩn hóa theo từng cửa sổ (A3), trọng số lớp $1/\sqrt{n_c}$ (A4), tăng cường dữ liệu (A5) và gom nhóm trung bình $100$ cửa sổ cùng nhãn (G100).
+  \item Đánh giá chặt chẽ bằng khoảng tin cậy bootstrap 95\% (1.000 lần lấy mẫu lại) và phân tích lỗi chi tiết.
+  \item \textit{Phạm vi:} Sử dụng 30 bản ghi train đầu tiên ($15{,}37$ giờ) trong 84 bản ghi của LibriBrain 2025 do giới hạn VRAM GPU và thời gian phiên Colab; đánh giá trên tập validation (\texttt{Sherlock1} phiên 11) và test công khai (\texttt{Sherlock1} phiên 12), không nộp trên tập holdout ẩn.
+\end{itemize}
 
 \subsection{\textbf{Thesis Structure}}
-\textit{[TODO: Tóm tắt cấu trúc báo cáo gồm 6 chương và các phụ lục.]}
+Phần còn lại của báo cáo được tổ chức như sau:
+\begin{itemize}
+  \item \textbf{Chapter 2 -- Background and Related Work:} Trình bày cơ sở lý thuyết về tín hiệu MEG, chuẩn hóa, PCA, CNN 1D và tổng quan 6 công trình nghiên cứu liên quan.
+  \item \textbf{Chapter 3 -- Proposed Methodology and System Design:} Phân tích yêu cầu, mô tả bộ dữ liệu LibriBrain 2025, quy trình xử lý, kiến trúc mạng CNN 1D và thiết kế các cấu hình thực nghiệm A0--A5, G100.
+  \item \textbf{Chapter 4 -- Implementation and Testing:} Trình bày công nghệ sử dụng, cấu trúc repository, chi tiết cài đặt pipeline và bộ 21 kiểm thử đơn vị tự động.
+  \item \textbf{Chapter 5 -- Experiments and Results:} Báo cáo đầy đủ kết quả thực nghiệm Speech Detection, Phoneme Classification, khoảng tin cậy bootstrap 95\%, so sánh ghép cặp và phân tích lỗi.
+  \item \textbf{Chapter 6 -- Conclusion and Future Work:} Tổng kết đóng góp, các hạn chế hiện tại và hướng phát triển tiếp theo.
+\end{itemize}

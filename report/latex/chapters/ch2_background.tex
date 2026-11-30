@@ -3,24 +3,65 @@
 \subsection{\textbf{Preliminaries}}
 
 \subsubsection{LLM-Based Agents}
-\textit{[TODO: Điền nội dung cơ sở lý thuyết về tín hiệu MEG (306 kênh MEGIN/Elekta) và tiền xử lý tín hiệu. (Có thể đổi tên đề mục con nếu cần khi điền nội dung.)]}
+\textit{(Lưu ý: giữ nguyên tiêu đề đề mục theo cấu trúc mẫu; nội dung trình bày cơ sở về tín hiệu MEG và tiền xử lý.)}
+
+Tín hiệu MEG trong bộ dữ liệu LibriBrain 2025 được thu bằng hệ thống MEGIN/Elekta gồm $306$ kênh cảm biến (kết hợp magnetometer và planar gradiometer) với tần số lấy mẫu sau tiền xử lý là $250\,\text{Hz}$ (mỗi mẫu cách nhau $4\,\text{ms}$). Các bản ghi HDF5 đã được tác giả bộ dữ liệu xử lý sẵn theo chuỗi \texttt{bads+headpos+sss+notch+bp+ds}: loại kênh nhiễu, bù chuyển động đầu, tách không gian tín hiệu (SSS), lọc khử nhiễu lưới điện, lọc thông dải và giảm tần số lấy mẫu xuống $250\,\text{Hz}$~\cite{ozdogan2025}.
 
 \subsubsection{LangChain and Structured Output}
-\textit{[TODO: Điền nội dung về chuẩn hóa dữ liệu (global z-score, instance normalization) và giảm chiều PCA.]}
+\textit{(Cơ sở về chuẩn hóa tín hiệu và giảm chiều dữ liệu PCA.)}
+
+Biên độ tín hiệu MEG đo bằng đơn vị Tesla rất nhỏ (cỡ $10^{-13}$ đến $10^{-9}\,\text{T}$) và có thể lệch DC hoặc thay đổi độ khuếch đại giữa các phiên ghi. Do đó hai chiến lược chuẩn hóa thường được sử dụng là:
+\begin{itemize}
+  \item \textbf{Chuẩn hóa toàn cục (Global z-score):} Tính trung bình $\mu_c$ và độ lệch chuẩn $\sigma_c$ theo từng kênh $c \in \{1,\dots,306\}$ trên toàn bộ tập train, sau đó chuẩn hóa $x'_{c,t} = \mathrm{clip}\big((x_{c,t} - \mu_c)/\sigma_c, -10, 10\big)$.
+  \item \textbf{Chuẩn hóa từng cửa sổ (Instance normalization):} Chuẩn hóa riêng từng kênh trong mỗi cửa sổ theo trục thời gian về trung bình $0$, phương sai $1$, giúp loại bỏ trôi DC cục bộ và chênh lệch biên độ giữa các phiên ghi~\cite{chien2026}.
+\end{itemize}
+Để giảm số chiều cảm biến từ $306$ xuống $K=64$, phép phân tích thành phần chính (PCA) được khớp trên các điểm thời gian của tập train; ma trận chiếu trực chuẩn $W \in \mathbb{R}^{306 \times 64}$ giữ lại trên $97\%$--$99{,}7\%$ phương sai tín hiệu~\cite{dash2019}.
 
 \subsubsection{Tree Search over Solution Space}
-\textit{[TODO: Điền nội dung về kiến trúc mạng nơ-ron tích chập 1D (CNN 1D) và hàm mất mát có trọng số lớp.]}
+\textit{(Cơ sở về mạng tích chập 1D giãn và hàm mất mát cân bằng lớp.)}
+
+Mạng tích chập 1 chiều giãn (Dilated 1D CNN) mở rộng trường tiếp nhận theo hàm mũ theo độ giãn $d \in \{1, 2, 4, 8\}$ mà không làm tăng số tham số hay giảm độ phân giải thời gian, rất phù hợp cho chuỗi thời gian MEG $250\,\text{Hz}$. Để xử lý mất cân bằng lớp nặng trong bài toán phân loại âm vị, hàm mất mát cross-entropy có trọng số lớp $w_c \propto 1/\sqrt{n_c}$ (chuẩn hóa sao cho trung bình bằng $1$) giúp cân bằng giữa việc ưu tiên lớp phổ biến và khả năng nhận diện các âm vị hiếm~\cite{zuazo2025}.
 
 \subsection{\textbf{Survey of Automated Research Systems}}
 
 \subsubsection{The AI Scientist}
-\textit{[TODO: Tổng quan tài liệu liên quan 1 về giải mã lời nói / âm vị từ tín hiệu MEG/EEG.]}
+\textbf{Dash và cộng sự (IEEE EMBC 2019)}~\cite{dash2019} là một trong những nghiên cứu sớm áp dụng CNN trên đặc trưng phổ--thời gian của MEG kết hợp giảm chiều PCA và học chuyển giao (transfer learning). Kết quả cho thấy PCA (tốt nhất với $50$ thành phần chính) giúp huấn luyện nhanh hơn rõ rệt, tuy nhiên tập dữ liệu nhỏ và chỉ phân loại một số ít cụm từ cố định thay vì nghe tự nhiên.
+
+\textbf{Özdogan và cộng sự (2025)}~\cite{ozdogan2025} công bố bộ dữ liệu \textbf{LibriBrain} gồm hơn $50$ giờ MEG trên một người nghe sách nói tự nhiên, kèm thư viện \texttt{pnpl} và cách chia tập chuẩn. Nghiên cứu chứng minh dữ liệu lớn (gấp khoảng $5$ lần các bộ trước) cải thiện đáng kể hiệu năng giải mã lời nói, nhưng vẫn giới hạn trong một đối tượng tham gia (within-subject).
 
 \subsubsection{Agent Laboratory}
-\textit{[TODO: Tổng quan tài liệu liên quan 2 (LibriBrain 2025 / PNPL baseline).]}
+\textbf{Landau và cộng sự (2025)}~\cite{landau2025} chuẩn hóa cuộc thi \textbf{2025 PNPL Competition} với hai bài toán Speech Detection và Phoneme Classification trên LibriBrain, định nghĩa rõ tập train/validation/test, độ đo F1-macro và mô hình cơ sở. Điểm hạn chế khi nghiên cứu độc lập là tập holdout của cuộc thi ẩn nhãn nên kết quả trên test công khai không so sánh trực tiếp trên bảng xếp hạng holdout.
+
+\textbf{Suzuki và cộng sự (2025)}~\cite{suzuki2025} đề xuất \textbf{MEGState} kết hợp tích chập đa độ phân giải ($f_s/2 \dots f_s/16$) và mô hình không gian trạng thái S5 theo từng cảm biến, dùng mẫu trung bình $100$ cửa sổ cùng nhãn và mixup. Mô hình đạt Macro-F1 $41{,}11\% \pm 2{,}20$ (so với $34{,}82\% \pm 1{,}92$ của baseline) và ensemble 5 mô hình đạt $68{,}41\%$ trên bảng xếp hạng, nhưng kiến trúc phức tạp và đòi hỏi chi phí tính toán cao.
 
 \subsubsection{The AI Scientist-v2}
-\textit{[TODO: Tổng quan tài liệu liên quan 3 (kỹ thuật gom nhóm / trung bình nhiều cửa sổ như G100 để tăng SNR).]}
+\textbf{Zuazo và cộng sự (2026)}~\cite{zuazo2025} giới thiệu \textbf{MEGConformer} trên đầy đủ $306$ kênh, dùng SpecAugment cho Speech Detection và trọng số lớp $1/\sqrt{n_c}$, bộ nạp gom nhóm $100$ mẫu cùng chuẩn hóa từng mẫu cho Phoneme Classification, đạt $88{,}9\%$ (speech) và $65{,}8\%$ (phoneme) trên holdout.
+
+\textbf{Chien và cộng sự (2026)}~\cite{chien2026} khảo sát tính bền vững của các mô hình CNN, STFT-CNN và CNN--Transformer dưới dịch chuyển phân bố, chỉ ra rằng chuẩn hóa từng mẫu (instance normalization) và cách gom nhóm tạo mẫu là hai yếu tố quyết định phần lớn khoảng cách hiệu năng (tăng từ $39{,}53\%$ lên $60{,}95\%$ F1-macro trên mẫu đã gom nhóm).
 
 \subsection{\textbf{Comparative Analysis and Research Gap}}
-\textit{[TODO: Bảng so sánh các công trình liên quan và khoảng trống nghiên cứu mà đồ án giải quyết.]}
+Bảng~\ref{tab:lit_matrix} tóm tắt 6 công trình nghiên cứu liên quan đã khảo sát. Từ phân tích tổng quan, nhóm xác định khoảng trống nghiên cứu sau:
+\begin{itemize}
+  \item Các kết quả phân loại âm vị $35\%$--$66\%$ trong tài liệu đều được đo trên \textbf{mẫu đã lấy trung bình 100 cửa sổ cùng âm vị}, không phản ánh độ khó trên từng cửa sổ đơn lẻ $0{,}5\,\text{s}$.
+  \item Nhiều nghiên cứu kết hợp đồng thời nhiều kỹ thuật (bỏ PCA, instance norm, trọng số lớp, tăng cường dữ liệu, gom nhóm) trên các kiến trúc lớn, khiến khó tách bạch đóng góp riêng của từng yếu tố.
+  \item Vì vậy, đồ án thiết kế thực nghiệm loại trừ từng bước một trên cùng một kiến trúc CNN 1D gọn nhẹ, đồng thời báo cáo tách bạch cả hai chế độ: từng cửa sổ đơn lẻ (A1--A5) và trung bình 100 cửa sổ (G100).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp các công trình nghiên cứu liên quan (Literature Review Matrix)}
+\label{tab:lit_matrix}
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.8cm}p{2.3cm}p{3.1cm}p{3.6cm}p{3.3cm}X@{}}
+\toprule
+\textbf{Năm} & \textbf{Tác giả} & \textbf{Công trình} & \textbf{Phương pháp chính} & \textbf{Kết quả chính} & \textbf{Hạn chế} \\
+\midrule
+2019 & Dash et al.~\cite{dash2019} & Decoding Speech from Single Trial MEG & CNN phổ--thời gian, PCA (50 TP), transfer learning & PCA và transfer learning tăng tốc hội tụ rõ rệt & Dữ liệu nhỏ, ít cụm từ, không nghe tự nhiên \\
+2025 & Özdogan et al.~\cite{ozdogan2025} & LibriBrain ($>50$h MEG) & Bộ dữ liệu $>50$h sách nói, thư viện \texttt{pnpl}, baseline & Lớn gấp $\sim 5\times$ bộ trước; tăng train cải thiện giải mã & Chỉ 1 người tham gia (within-subject) \\
+2025 & Landau et al.~\cite{landau2025} & 2025 PNPL Competition & Chuẩn hóa 2 bài toán, chia tập, độ đo F1-macro & Nền tảng đánh giá chuẩn cho Speech \& Phoneme & Nhãn holdout ẩn, khó so trực tiếp \\
+2025 & Suzuki et al.~\cite{suzuki2025} & MEGState & Conv đa độ phân giải + S5; TB 100 cửa sổ + mixup & $41{,}11\%$ F1 đơn; ensemble 5 mô hình đạt $68{,}41\%$ & Kiến trúc phức tạp, cần ensemble \\
+2026 & Zuazo et al.~\cite{zuazo2025} & MEGConformer & Conformer 306 kênh, SpecAugment, $1/\sqrt{n}$, TB 100 mẫu & $88{,}9\%$ (speech) và $65{,}8\%$ (phoneme) holdout & Mô hình lớn, tốn GPU \\
+2026 & Chien et al.~\cite{chien2026} & Robustness Under Distribution Shift & So sánh CNN/STFT/Transformer, khảo sát chuẩn hóa \& gom nhóm & Instance norm mạnh nhất; tăng từ $39{,}53\%$ lên $60{,}95\%$ & Chỉ xét phoneme trên mẫu đã gom nhóm \\
+\bottomrule
+\end{tabularx}
+\end{table}

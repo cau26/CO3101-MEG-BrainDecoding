@@ -24,7 +24,7 @@
 \usepackage[nameinlink]{cleveref}
 
 % Report Metadata
-\coursename{Programming Integration Project}
+\coursename{Synthetic Project (CO3101)}
 \reporttype{Final Report}
 \title{Brain Decoding from MEG Signals on LibriBrain 2025}
 \advisor{%
@@ -51,7 +51,9 @@
 
 \section*{Abstract}
 \addcontentsline{toc}{section}{Abstract}
-\textit{[TODO: Viết tóm tắt (150--250 từ) bằng tiếng Việt trình bày: (1) Bài toán Speech Detection và Phoneme Classification từ tín hiệu MEG trên bộ dữ liệu LibriBrain 2025; (2) Phương pháp chuẩn hóa, PCA, kiến trúc CNN 1D và các cấu hình thực nghiệm A0--A5, G100; (3) Kết quả chính và kết luận sau khi hoàn thiện các Chương 1--6.]}
+Đồ án giải mã tín hiệu từ não đồ (Magnetoencephalography -- MEG) 306 kênh của một người nghe sách nói trên bộ dữ liệu LibriBrain 2025 cho hai bài toán chuẩn: phát hiện tiếng nói theo từng thời điểm (Speech Detection) và phân loại 39 âm vị (Phoneme Classification). Nhóm xây dựng quy trình hoàn chỉnh từ tải dữ liệu, kiểm tra chất lượng, chuẩn hóa, chiếu PCA cố định đến mạng tích chập 1 chiều giãn (Dilated 1D CNN) với 0,26--0,42 triệu tham số, huấn luyện trên 15,37 giờ dữ liệu (30 bản ghi train) và đánh giá bằng các thí nghiệm loại trừ từng yếu tố (A0--A5 và G100) kèm ước lượng khoảng tin cậy bootstrap 95\% (1.000 lần lấy mẫu lại).
+
+Ở bài toán \textbf{Speech Detection}, cấu hình tốt nhất A2 (chuẩn hóa toàn cục, giữ nguyên 306 kênh, không PCA) đạt F1-macro \textbf{0,7433} (95\% CI: [0,7274; 0,7594]) trên tập test, vượt xa mốc đoán lớp phổ biến A0 (0,4277); sai số tập trung chủ yếu trong vùng $\pm 0,1\,\text{s}$ quanh ranh giới tiếng nói/khoảng lặng. Ở bài toán \textbf{Phoneme Classification}, trên từng cửa sổ đơn lẻ 0,5\,s, các cấu hình A1--A5 chỉ đạt F1-macro 0,0375--0,0454 (cao hơn mốc ngẫu nhiên 0,0256 nhưng phụ thuộc nhiều vào tần suất lớp). Ngược lại, khi áp dụng gom nhóm trung bình 100 cửa sổ cùng nhãn (\textbf{G100}), F1-macro trên tập test tăng vọt lên \textbf{0,4879} (trung bình $\pm$ độ lệch chuẩn qua 10 lần gom: $0,4768 \pm 0,0278$), accuracy đạt 0,5978 và top-5 accuracy đạt 0,9321. Kết quả làm rõ vai trò quyết định của việc tăng tỉ lệ tín hiệu trên nhiễu (SNR) thông qua gom nhóm nhiều cửa sổ trong giải mã âm vị từ MEG.
 
 % ----------------------------------------------------------------------
 % TABLE OF CONTENTS / FIGURES / TABLES
@@ -95,8 +97,45 @@
 \clearpage
 \begin{thebibliography}{99}
 
-\bibitem{todo_ref}
-\textit{[TODO: Bổ sung tài liệu tham khảo cho bài toán Brain Decoding from MEG, bộ dữ liệu LibriBrain 2025 và các mô hình nền tảng liên quan.]}
+\bibitem{dash2019}
+D.~Dash, P.~Ferrari, D.~Heitzman, and J.~Wang,
+``Decoding speech from single trial MEG signals using convolutional neural networks and transfer learning,''
+in \textit{Proc. 41st Annu. Int. Conf. IEEE Engineering in Medicine and Biology Society (EMBC)}, 2019, pp.~5531--5535, doi: 10.1109/EMBC.2019.8857874.
+
+\bibitem{ozdogan2025}
+M.~\"Ozdogan, G.~Landau, G.~Elvers, D.~Jayalath, P.~Somaiya, F.~Mantegna, M.~Woolrich, and O.~Parker~Jones,
+``LibriBrain: Over 50 hours of within-subject MEG to improve speech decoding methods at scale,''
+\textit{arXiv:2506.02098}, 2025.
+
+\bibitem{landau2025}
+G.~Landau, M.~\"Ozdogan, G.~Elvers, F.~Mantegna, P.~Somaiya, D.~Jayalath, L.~Kurth, T.~Kwon, B.~Shillingford, G.~Farquhar, M.~Jiang, K.~Jerbi, H.~Abdelhedi, Y.~Mantilla~Ramos, C.~Gulcehre, M.~Woolrich, N.~Voets, and O.~Parker~Jones,
+``The 2025 PNPL competition: Speech detection and phoneme classification in the LibriBrain dataset,''
+\textit{arXiv:2506.10165}, 2025.
+
+\bibitem{suzuki2025}
+S.~Suzuki, C.-C.~D.~Hsu, Y.~Tsao, and K.~Sugiura,
+``MEGState: Phoneme decoding from magnetoencephalography signals,''
+\textit{arXiv:2512.17978}, 2025.
+
+\bibitem{zuazo2025}
+X.~de~Zuazo, I.~Saratxaga, and E.~Navas,
+``MEGConformer: Conformer-based MEG decoder for robust speech and phoneme classification,''
+\textit{arXiv:2512.01443v2}, 2026.
+
+\bibitem{chien2026}
+S.-Y.~Chien, B.-Y.~Mao, Y.-N.~Chang, and P.-C.~Kuo,
+``Measuring robustness of speech recognition from MEG signals under distribution shift,''
+\textit{arXiv:2604.04129}, 2026.
+
+\bibitem{paszke2019}
+A.~Paszke et al.,
+``PyTorch: An imperative style, high-performance deep learning library,''
+in \textit{Advances in Neural Information Processing Systems 32 (NeurIPS)}, 2019.
+
+\bibitem{pnpl2025}
+PNPL,
+``\texttt{pnpl} --- Python library for the LibriBrain dataset, version 0.2.0,''
+PyPI / Hugging Face \texttt{pnpl/LibriBrain}, accessed Nov.~2026.
 
 \end{thebibliography}
 

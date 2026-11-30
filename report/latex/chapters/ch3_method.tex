@@ -3,32 +3,93 @@
 \subsection{\textbf{Requirements Analysis}}
 
 \subsubsection{Functional Requirements}
-\textit{[TODO: Yêu cầu chức năng của pipeline tải dữ liệu, huấn luyện, đánh giá và sinh biểu đồ.]}
+Hệ thống giải mã tín hiệu MEG cần đáp ứng các chức năng cốt lõi:
+\begin{itemize}
+  \item Tự động tải và kiểm tra chất lượng dữ liệu LibriBrain 2025 từ Hugging Face thông qua danh sách bản ghi chuẩn của \texttt{pnpl 0.2.0}.
+  \item Hỗ trợ cả hai bài toán \texttt{speech} và \texttt{phoneme} với cùng một pipeline thống nhất, bao gồm chế độ gom nhóm $G=100$ cho âm vị.
+  \item Cho phép chạy tuần tự các cấu hình A0--A5 và G100, tự động bỏ qua các thí nghiệm đã có kết quả (\texttt{test.json}) để phục hồi an toàn nếu phiên GPU bị ngắt.
+  \item Xuất đầy đủ bảng tổng hợp (\texttt{summary.csv}), tính khoảng tin cậy bootstrap 95\% và vẽ tự động 7 biểu đồ phân tích cho báo cáo.
+\end{itemize}
 
 \subsubsection{Non-Functional Requirements}
-\textit{[TODO: Yêu cầu phi chức năng: hiệu năng bộ nhớ GPU (float16 trên GPU), tính tái lập (seed, determinism), kiểm thử đơn vị.]}
+\begin{itemize}
+  \item \textbf{Hiệu năng bộ nhớ và tốc độ:} Nạp toàn bộ 32 bản ghi đã chuẩn hóa dưới dạng \texttt{float16} trực tiếp lên VRAM GPU ($\approx 8{,}29\,\text{GiB}$), tránh đọc đĩa lặp lại khi cắt cửa sổ theo lô.
+  \item \textbf{Tính tái lập:} Cố định \texttt{seed = 42}, lưu trữ đầy đủ siêu tham số, lịch sử huấn luyện, checkpoint \texttt{best.pt} và dự đoán trên tập test (\texttt{test\_predictions.npz}).
+  \item \textbf{Độ tin cậy mã nguồn:} Bao phủ bởi bộ kiểm thử đơn vị tự động (\texttt{pytest}) và lệnh \texttt{selftest} chạy trên dữ liệu giả lập.
+\end{itemize}
 
 \subsubsection{Data Requirements}
-\textit{[TODO: Mô tả bộ dữ liệu LibriBrain 2025 (30 bản ghi train, validation Sherlock1 phiên 11, test Sherlock1 phiên 12, phân bố lớp speech và 39 phoneme).]}
+Dữ liệu sử dụng là bộ \textbf{LibriBrain 2025} (\texttt{pnpl/LibriBrain}), gồm tệp tín hiệu HDF5 ($306 \times N$ mẫu ở $250\,\text{Hz}$) và tệp chú thích \texttt{events.tsv}. Dữ liệu được chia theo bản ghi để chống rò rỉ thông tin (Bảng~\ref{tab:dataset_inventory}). Tập train sử dụng 30 bản ghi đầu tiên (\texttt{Sherlock1} phiên 1--10, \texttt{Sherlock2} phiên 1--12, \texttt{Sherlock3} phiên 1--8).
+
+\begin{table}[H]
+\centering
+\caption{Thống kê dữ liệu thực tế sau kiểm tra chất lượng trên 32 bản ghi (từ \texttt{inventory.json})}
+\label{tab:dataset_inventory}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Bản ghi} & \textbf{Thời lượng (giờ)} & \textbf{Số mẫu ($250\,\text{Hz}$)} & \textbf{Cửa sổ Speech} & \textbf{Cửa sổ Phoneme} & \textbf{Tỉ lệ tiếng nói} \\
+\midrule
+Train & 30 bản ghi đầu & 15,37 & 13.834.250 & 21.912 & 462.400 & 76,03\% \\
+Validation & \texttt{Sherlock1} phiên 11 & 0,38 & 337.500 & 534 & 11.289 & 74,82\% \\
+Test & \texttt{Sherlock1} phiên 12 & 0,40 & 357.750 & 567 & 12.051 & 74,75\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kiểm tra chất lượng trên toàn bộ 32 bản ghi ghi nhận $0$ giá trị \texttt{NaN/Inf}, $0$ kênh có phương sai bằng $0$ và toàn bộ cùng tần số $250\,\text{Hz}$. Với tác vụ \texttt{phoneme}, các nhãn \texttt{sil} và \texttt{oov\_S} được loại bỏ; nhãn âm vị mất cân bằng nặng từ $45.785$ mẫu (\texttt{ah}) xuống còn $241$ mẫu (\texttt{zh}) trong tập train (tỉ lệ $\approx 190:1$).
 
 \subsubsection{Constraints}
-\textit{[TODO: Các ràng buộc về phần cứng (GPU T4 / RTX 4060), thời gian chạy và giới hạn dữ liệu.]}
+Toàn bộ thí nghiệm bị giới hạn bởi tài nguyên GPU Google Colab Tesla T4 ($15\,\text{GiB}$ VRAM) và giới hạn thời gian phiên miễn phí, dẫn đến việc chọn $30/84$ bản ghi train ($8{,}29\,\text{GiB}$ trên GPU) và chạy mỗi cấu hình với một seed cố định.
 
 \subsection{\textbf{Problem Formulation: Baseline vs. Self-Evolving Loop}}
 
 \subsubsection{Baseline Formulation (4 Parameters)}
-\textit{[TODO: Mô tả mô hình cơ sở (A0 đoán lớp phổ biến nhất, A1 global z-score + PCA 64 + CNN 1D).]}
+Mô hình cơ sở gồm hai mốc chuẩn:
+\begin{itemize}
+  \item \textbf{A0 (Không học):} Luôn dự đoán lớp phổ biến nhất của tập train (\texttt{speech} cho bài toán phát hiện tiếng nói; \texttt{ah} cho bài toán phân loại âm vị), kèm mốc đoán ngẫu nhiên theo tỉ lệ lớp.
+  \item \textbf{A1 (Cơ sở CNN 1D + PCA):} Tín hiệu đi qua chuẩn hóa toàn cục $\rightarrow$ chiếu PCA cố định $306 \rightarrow 64$ chiều $\rightarrow$ mạng CNN 1D 4 khối tích chập giãn, không trọng số lớp, không tăng cường dữ liệu, huấn luyện trên từng cửa sổ đơn lẻ.
+\end{itemize}
 
 \subsubsection{Proposed Self-Evolving Formulation (8+ Parameters)}
-\textit{[TODO: Mô tả các cấu hình cải tiến có hệ thống (A2 không PCA, A3 instance norm, A4 trọng số lớp $1/\sqrt{n_c}$, A5 tăng cường dữ liệu, G100 trung bình 100 cửa sổ).]}
+Để đo riêng ảnh hưởng của từng cải tiến được đề xuất trong các công trình gần đây, các cấu hình thực nghiệm được thiết kế theo nguyên tắc \textit{mỗi bước chỉ thay đổi đúng một yếu tố} (Bảng~\ref{tab:exp_configs}).
+
+\begin{table}[H]
+\centering
+\caption{Ma trận các cấu hình thí nghiệm loại trừ (Ablation Study)}
+\label{tab:exp_configs}
+\small
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+\textbf{Mã} & \textbf{Chuẩn hóa} & \textbf{Đầu vào} & \textbf{Trọng số lớp} & \textbf{Tăng cường} & \textbf{Mẫu} & \textbf{Câu hỏi nghiên cứu} \\
+\midrule
+A0 & --- & --- & --- & --- & --- & Mốc không học (lớp phổ biến nhất) \\
+A1 & Toàn cục & PCA 64 & Không & Không & 1 cửa sổ & Mô hình cơ sở \\
+A2 & Toàn cục & 306 kênh & Không & Không & 1 cửa sổ & Bỏ PCA có giữ thêm thông tin? (vs A1) \\
+A3 & Toàn cục + Instance & PCA 64 & Không & Không & 1 cửa sổ & Instance norm có giúp không? (vs A1) \\
+A4 & Như A3 & PCA 64 & $1/\sqrt{n_c}$ & Không & 1 cửa sổ & Trọng số lớp có giúp không? (vs A3) \\
+A5 & Như A3 & PCA 64 & $1/\sqrt{n_c}$ & Có & 1 cửa sổ & Tăng cường dữ liệu có giúp? (vs A4) \\
+G100 & Như A3 & PCA 64 & Không & Không & TB 100 cửa sổ & Gom nhóm tăng SNR cỡ nào? (vs A3, phoneme) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{\textbf{System Design}}
 
 \subsubsection{System Architecture Overview}
-\textit{[TODO: Sơ đồ tổng quan kiến trúc luồng xử lý từ dữ liệu thô HDF5 đến dự đoán và đánh giá.]}
+Luồng xử lý đầu--cuối của hệ thống đi qua 5 giai đoạn liên tiếp:
+\[
+\text{HDF5 thô } (306 \times N) \xrightarrow{\text{Global z-score + clip } [-10,10]} \text{DataStore GPU (fp16)} \xrightarrow{\text{Cắt lô + [Instance] + [Aug]}} \text{PCA cố định } (306 \to K) \xrightarrow{\text{Dilated 1D CNN}} \text{Logits}
+\]
 
 \subsubsection{Component Design}
-\textit{[TODO: Thiết kế chi tiết các khối: DataStore trên GPU, InputTransform (global/instance norm + PCA cố định), MEGCNN 4 khối tích chập 1D, Data Augmentation.]}
+\begin{itemize}
+  \item \textbf{Chuẩn hóa toàn cục \& DataStore GPU:} Trung bình và độ lệch chuẩn từng kênh được tính chính xác trên toàn bộ $13{,}83$ triệu mẫu train bằng công thức phương sai gộp, sau đó toàn bộ 32 bản ghi được chuẩn hóa, cắt về $[-10, 10]$ và giữ ở định dạng \texttt{float16} trên GPU.
+  \item \textbf{Chuẩn hóa từng cửa sổ (Instance Norm) \& Tăng cường dữ liệu (A5):} Với A3--A5 và G100, từng cửa sổ được chuẩn hóa về trung bình $0$, phương sai $1$ theo trục thời gian. Ở cấu hình A5 (chỉ khi train), áp dụng độc lập với xác suất $0{,}3$: nhân biên độ ngẫu nhiên trong $[0{,}9; 1{,}1]$, cộng nhiễu Gauss $\sigma = 0{,}03$ và che cảm biến (đặt kênh về $0$ với xác suất $0{,}02$).
+  \item \textbf{PCA cố định ($306 \to 64$):} Khớp một lần trên $2.048$ cửa sổ train ngẫu nhiên; ma trận chiếu được lưu như buffer không cập nhật gradient trong checkpoint mô hình. Trên tập validation, 64 thành phần giữ lại $99{,}52\%$ (A1) và $97{,}46\%$ (A3) phương sai ở Speech; $99{,}69\%$ (A1) và $96{,}89\%$ (A3) ở Phoneme.
+  \item \textbf{Kiến trúc Dilated 1D CNN (\texttt{MEGCNN}):} Gồm 4 khối \texttt{Conv1d(no bias) -> GroupNorm(8) -> ReLU -> Dropout(0.1)} với số kênh $K \to 64 \to 128 \to 128 \to 128$, kích thước nhân $(9, 7, 5, 5)$ và độ giãn $(1, 2, 4, 8)$, tạo trường tiếp nhận $69$ mẫu ($276\,\text{ms}$ ở $250\,\text{Hz}$). Đầu ra Speech dùng \texttt{Conv1d 1x1} ($128 \to 2$); đầu ra Phoneme dùng \texttt{AdaptiveAvgPool1d(5) -> Flatten -> Linear(640 -> 39)} giữ $5$ đoạn thời gian. Tổng số tham số là $259.202$ (speech, PCA 64), $398.594$ (speech, 306 kênh), $283.943$ (phoneme, PCA 64) và $423.335$ (phoneme, 306 kênh).
+  \item \textbf{Gom nhóm 100 cửa sổ (G100):} Với mỗi âm vị, các cửa sổ được xáo trộn và chia thành từng nhóm $100$ cửa sổ (nhóm cuối lấy mẫu có hoàn lại nếu thiếu), rồi lấy trung bình cộng để giảm nhiễu không tương quan $\approx \sqrt{100} = 10$ lần về biên độ. Mỗi epoch train tạo ngẫu nhiên $4.642$ nhóm; đánh giá validation ($133$ nhóm) và test ($137$ nhóm) lặp qua $10$ cách gom ngẫu nhiên cố định.
+\end{itemize}
 
 \subsubsection{Data Flow, Node Lifecycle, and Unified Data Contracts}
-\textit{[TODO: Mô tả luồng dữ liệu, định dạng đầu vào/đầu ra và quy trình lưu trữ kết quả (\texttt{test.json}, \texttt{test\_predictions.npz}, \texttt{best.pt}).]}
+Mỗi thí nghiệm lưu một thư mục riêng \texttt{results/<task>/<exp>/} chứa cấu hình \texttt{info.json}, lịch sử từng epoch \texttt{history.json}, checkpoint tốt nhất theo val F1-macro \texttt{best.pt}, kết quả validation \texttt{val\_best.json}, kết quả test chi tiết \texttt{test.json} (bao gồm F1 từng lớp và ma trận nhầm lẫn) và cặp mảng dự đoán \texttt{test\_predictions.npz} dùng cho phân tích bootstrap ghép cặp.

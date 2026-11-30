@@ -1,3 +1,34 @@
 \section{Source Code and Repository Links}
 
-\textit{[TODO: Đính kèm liên kết repository mã nguồn, hướng dẫn tái lập thực nghiệm và tóm tắt các tệp chính trong `src/` và `tests/`.]}
+Toàn bộ mã nguồn, kiểm thử, notebook Colab, kết quả thực nghiệm và báo cáo LaTeX của đồ án được lưu trữ tại:
+\begin{itemize}
+  \item \textbf{GitHub Repository:} \url{https://github.com/cau26/CO3101-MEG-BrainDecoding}
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt các tệp mã nguồn và công cụ chính trong repository}
+\label{tab:repo_files}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.8cm}X@{}}
+\toprule
+\textbf{Tệp} & \textbf{Chức năng} \\
+\midrule
+\texttt{src/meg\_pipeline.py} & Pipeline đầu--cuối: tải dữ liệu LibriBrain, kiểm tra chất lượng, \texttt{DataStore} trên GPU, chuẩn hóa, PCA cố định, CNN 1D, huấn luyện, đánh giá và tổng hợp \\
+\texttt{src/analysis\_bootstrap.py} & Tính khoảng tin cậy bootstrap 95\% ($n=1.000$) trên tập test và so sánh ghép cặp giữa các cấu hình \\
+\texttt{src/make\_figures.py} & Gom kết quả vào \texttt{bundle.json} và xuất 7 biểu đồ trong \texttt{figures/} \\
+\texttt{tests/test\_pipeline.py}, \texttt{tests/test\_analysis.py} & Bộ 21 kiểm thử đơn vị tự động bằng \texttt{pytest} \\
+\texttt{notebooks/DATH\_MEG\_Colab.ipynb} & Notebook chạy toàn bộ thí nghiệm trên Google Colab (T4 GPU) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lệnh tái lập toàn bộ thực nghiệm trên GPU:
+\begin{verbatim}
+python -m pytest -q tests/
+python src/meg_pipeline.py run-all --data data/LibriBrain --out results --train-runs 30
+python src/meg_pipeline.py summary --out results
+python src/analysis_bootstrap.py --results results --out results/bootstrap.json --n-boot 1000
+python src/make_figures.py bundle --results results --out results/bundle.json
+python src/make_figures.py figures --bundle results/bundle.json --out figures
+\end{verbatim}

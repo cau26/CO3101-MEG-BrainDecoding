@@ -3,51 +3,78 @@
 \subsection{\textbf{Tech Stack and Repository Structure}}
 
 \subsubsection{Technology Stack}
-\textit{[TODO: Công nghệ sử dụng: Python, PyTorch (AMP float16), `pnpl==0.2.0`, `h5py`, `scikit-learn`, `matplotlib`, `pytest`.]}
+Hệ thống được phát triển bằng \textbf{Python 3.13} và \textbf{PyTorch 2.14.1 (CUDA 13.0)}~\cite{paszke2019} kết hợp tính toán độ chính xác hỗn hợp (\textit{Automatic Mixed Precision} -- \texttt{float16}), \texttt{h5py} để đọc tệp HDF5, \texttt{NumPy 2.4} và \texttt{pandas} cho xử lý nhãn, \texttt{scikit-learn} để đối chiếu chuẩn độ đo, \texttt{matplotlib} để xuất biểu đồ và \texttt{pytest} cho kiểm thử tự động. Thư viện \texttt{pnpl 0.2.0}~\cite{pnpl2025} được dùng để lấy danh sách bản ghi, tập chia chuẩn và danh sách 39 âm vị, còn dữ liệu được tải trực tiếp từ Hugging Face bằng \texttt{huggingface\_hub}.
 
 \subsubsection{Repository Structure and Configuration Management}
-\textit{[TODO: Trình bày cấu trúc thư mục repository (`src/`, `tests/`, `scripts/`, `notebooks/`, `results/`, `figures/`, `report/`).]}
+Mã nguồn được tổ chức thành repository chuẩn hóa hỗ trợ cả chạy trên Google Colab (T4 GPU) lẫn môi trường cục bộ:
+\begin{itemize}
+  \item \texttt{src/}: Chứa 3 mô-đun cốt lõi là \texttt{meg\_pipeline.py}, \texttt{analysis\_bootstrap.py} và \texttt{make\_figures.py}.
+  \item \texttt{tests/}: Chứa \texttt{conftest.py}, \texttt{test\_pipeline.py} (18 kiểm thử) và \texttt{test\_analysis.py} (3 kiểm thử).
+  \item \texttt{notebooks/}: Chứa \texttt{DATH\_MEG\_Colab.ipynb} tự động \texttt{git clone} repo, chạy kiểm thử, huấn luyện nền và đóng gói kết quả.
+  \item \texttt{scripts/}: Chứa \texttt{setup\_local.ps1} và \texttt{run\_local.ps1} hỗ trợ triển khai cục bộ trên Windows.
+  \item \texttt{results/}, \texttt{figures/}, \texttt{report/}: Lưu trữ kết quả thực nghiệm, biểu đồ và mã nguồn báo cáo LaTeX.
+\end{itemize}
 
 \subsection{\textbf{Core Infrastructure and Shared LLM Client}}
 
 \subsubsection{Unified Pydantic v2 Data Contracts}
-\textit{[TODO: Mô tả cấu hình thí nghiệm (`TASKS`, `EXPERIMENTS`) và định dạng lưu trữ JSON/NPZ/CSV.]}
+\textit{(Định nghĩa cấu hình và hợp đồng dữ liệu đầu ra.)}
+
+Các tham số tác vụ được khai báo tập trung trong \texttt{TASKS} (\texttt{speech}: $T=625$, $2$ lớp, batch $32$, $\text{lr}=10^{-3}$; \texttt{phoneme}: $T=125$, $39$ lớp, batch $256$, $\text{lr}=10^{-3}$) và cấu hình thí nghiệm trong \texttt{EXPERIMENTS} (A1--A5, G100). Kết quả chuẩn hóa đầu ra theo JSON (\texttt{info.json}, \texttt{history.json}, \texttt{val\_best.json}, \texttt{test.json}, \texttt{summary.json}, \texttt{bootstrap.json}), CSV (\texttt{summary.csv}) và NPZ (\texttt{test\_predictions.npz}).
 
 \subsubsection{Shared Multi-Provider LLM Client}
-\textit{[TODO: Mô tả thành phần quản lý dữ liệu `DataStore` và chuẩn hóa thống kê tập train.]}
+\textit{(Thành phần nạp dữ liệu \texttt{DataStore} trên GPU.)}
+
+Lớp \texttt{DataStore} đọc lần lượt từng tệp HDF5, trừ trung bình và chia độ lệch chuẩn theo từng kênh, cắt về $[-10, 10]$, rồi ghi trực tiếp vào tensor liên tục \texttt{self.X} kiểu \texttt{torch.float16} trên GPU ($306 \times 14.529.500$ mẫu tổng cộng trên 32 bản ghi $\approx 8{,}29\,\text{GiB}$). Nhờ vậy, các lô huấn luyện được cắt bằng chỉ số vector hóa ngay trên GPU mà không phát sinh nút thắt I/O đĩa.
 
 \subsubsection{Core Orchestrator and CLI}
-\textit{[TODO: Mô tả giao diện dòng lệnh CLI của \texttt{src/meg\_pipeline.py} (\texttt{download}, \texttt{run-all}, \texttt{summary}, \texttt{selftest}).]}
+\texttt{src/meg\_pipeline.py} cung cấp giao diện dòng lệnh gồm 4 lệnh chính:
+\begin{itemize}
+  \item \texttt{download}: Tải trước các tệp HDF5 và \texttt{events.tsv} từ Hugging Face.
+  \item \texttt{run-all}: Kiểm tra chất lượng, nạp \texttt{DataStore}, chạy tuần tự A0--A5 (speech) và A0--A5, G100 (phoneme), tự bỏ qua các thí nghiệm đã có \texttt{test.json}.
+  \item \texttt{summary}: Tổng hợp toàn bộ chỉ số từ các thư mục con ra \texttt{summary.csv} và \texttt{summary.json}.
+  \item \texttt{selftest}: Sinh dữ liệu giả lập và chạy toàn bộ pipeline trong $\sim 2$ phút để kiểm tra tích hợp đầu--cuối.
+\end{itemize}
 
 \subsection{\textbf{Reasoning and Execution Agents}}
 
 \subsubsection{Planner, Idea Generator, and Novelty Checker}
-\textit{[TODO: Mô tả khối tiền xử lý `InputTransform` và phép chiếu PCA cố định.]}
+\textit{(Khối tiền xử lý \texttt{InputTransform} và phép chiếu PCA cố định.)}
+
+Lớp \texttt{InputTransform} đóng gói chuẩn hóa từng cửa sổ (tùy cấu hình A3--A5, G100), phép tăng cường dữ liệu (chỉ bật khi \texttt{training=True} ở A5) và phép chiếu PCA cố định $W \in \mathbb{R}^{306 \times K}$ dưới dạng \texttt{register\_buffer} để lưu kèm trực tiếp trong checkpoint \texttt{best.pt}.
 
 \subsubsection{Experiment Agent and Sandbox Runner}
-\textit{[TODO: Mô tả vòng lặp huấn luyện (AdamW, CosineAnnealingLR, early stopping theo val F1-macro) và đánh giá trên tập test.]}
+\textit{(Vòng lặp huấn luyện và đánh giá \texttt{train\_experiment}.)}
+
+Huấn luyện sử dụng bộ tối ưu \texttt{AdamW} ($\text{lr}=10^{-3}$, weight decay $10^{-4}$), lịch học \texttt{ReduceLROnPlateau} giảm một nửa tốc độ học sau $2$ epoch không cải thiện F1-macro validation (tối thiểu $10^{-6}$), cắt chuẩn gradient ở $1{,}0$ và dừng sớm sau $5$ epoch (tối đa $30$ epoch; riêng G100 tối đa $80$ epoch, dừng sớm sau $10$). Checkpoint có F1-macro validation cao nhất được nạp lại để đánh giá duy nhất một lần trên tập test.
 
 \subsubsection{Review Agent}
-\textit{[TODO: Mô tả quy trình tính khoảng tin cậy bootstrap 95\% (\texttt{analysis\_bootstrap.py}) và tổng hợp biểu đồ (\texttt{make\_figures.py}).]}
+\textit{(Phân tích bootstrap và xuất biểu đồ tự động.)}
+
+\texttt{src/analysis\_bootstrap.py} đọc \texttt{test\_predictions.npz} của các mô hình A1--A5, thực hiện lấy mẫu lại có hoàn lại $B=1.000$ lần theo đơn vị cửa sổ test (giữ nguyên $625$ điểm thời gian trong mỗi cửa sổ speech) với cùng chỉ số ngẫu nhiên cho mọi cấu hình để tính khoảng tin cậy 95\% và phân bố hiệu số ghép cặp. \texttt{src/make\_figures.py} gom dữ liệu vào \texttt{bundle.json} và xuất 7 biểu đồ chuẩn hóa trong \texttt{figures/}.
 
 \subsection{Benchmark Templates}
 
 \subsubsection{Unified Output Format}
-\textit{[TODO: Chuẩn hóa định dạng kết quả đầu ra cho từng cấu hình thí nghiệm.]}
+Mọi tác vụ dùng chung hàm \texttt{metrics\_from\_cm} tính F1-macro trên các lớp có mặt trong nhãn thật hoặc nhãn dự đoán (trùng khớp quy ước \texttt{scikit-learn}), kèm accuracy, balanced accuracy và ma trận nhầm lẫn.
 
 \subsubsection{Toy Diffusion 2D}
-\textit{[TODO: Chi tiết cài đặt cho tác vụ Speech Detection.]}
+\textit{(Cài đặt chi tiết tác vụ Speech Detection.)}
+
+Cửa sổ dài $2{,}5\,\text{s}$ ($625$ mẫu) không chồng lấn; nhãn mặc định là \texttt{speech} ($1$), các khoảng \texttt{silence} và đoạn trước mốc chú thích đầu tiên gán nhãn \texttt{silence} ($0$). Đầu ra mô hình có dạng $(B, 2, 625)$, hàm mất mát cross-entropy tính trên từng điểm thời gian.
 
 \subsubsection{Reduced Fashion-MNIST}
-\textit{[TODO: Chi tiết cài đặt cho tác vụ Phoneme Classification (bao gồm gom nhóm G100).]}
+\textit{(Cài đặt chi tiết tác vụ Phoneme Classification và gom nhóm G100.)}
+
+Cửa sổ dài $0{,}5\,\text{s}$ ($125$ mẫu) bắt đầu tại mốc âm vị; loại bỏ \texttt{sil} và \texttt{oov\_S}, ánh xạ $39$ lớp ARPAbet. Đầu ra có thêm chỉ số top-5 accuracy. Với G100, các cửa sổ cùng lớp được gom từng nhóm $100$ và lấy trung bình trước khi đưa vào \texttt{InputTransform}.
 
 \subsection{\textbf{Unit and Integration Testing}}
 
 \subsubsection{Planner, Idea Generator, and Novelty Checker}
-\textit{[TODO: Kiểm thử đơn vị cho mô hình `MEGCNN`, số lượng tham số và `InputTransform`.]}
+Kiểm thử trong \texttt{tests/test\_pipeline.py} xác minh số lượng tham số chính xác cho từng biến thể \texttt{MEGCNN} ($259.202$; $283.943$; $423.335$), kích thước tensor đầu ra, lan truyền ngược không sinh gradient cho buffer PCA và phép biến đổi đồng nhất khi bỏ PCA ($K=306$).
 
 \subsubsection{Experiment Agent and Sandbox Runner}
-\textit{[TODO: Kiểm thử pipeline huấn luyện/đánh giá với dữ liệu giả lập (`selftest`).]}
+Kiểm thử kiểm tra logic chuẩn hóa instance norm (trung bình $0$, phương sai $1$), phép tăng cường không sinh \texttt{NaN}, phép tính thống kê gộp khớp với dữ liệu nối liền, cắt cửa sổ từ \texttt{DataStore} khớp dữ liệu gốc và lưu/nạp checkpoint. Lệnh \texttt{selftest} xác minh toàn bộ luồng đầu--cuối trên dữ liệu giả lập.
 
 \subsubsection{Core Orchestrator, Review Agent, and Full-Repository Summary}
-\textit{[TODO: Kết quả 21 kiểm thử đơn vị trong \texttt{tests/test\_pipeline.py} và \texttt{tests/test\_analysis.py}.]}
+\texttt{tests/test\_analysis.py} gồm 3 kiểm thử xác minh \texttt{f1\_macro\_batch} trùng khớp \texttt{metrics\_from\_cm} đến $10^{-12}$, bootstrap giữ nguyên đơn vị cửa sổ speech và hiệu số ghép cặp của hai mô hình giống hệt nhau bằng $0$. Toàn bộ 21 kiểm thử đơn vị (\texttt{pytest}) đều đạt trước khi chạy trên dữ liệu thật.

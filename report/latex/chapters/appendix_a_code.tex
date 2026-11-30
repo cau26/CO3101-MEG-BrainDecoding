@@ -18,12 +18,13 @@ Toàn bộ mã nguồn, kiểm thử, notebook Colab, kết quả thực nghiệ
 \texttt{src/analysis\_bootstrap.py} & Tính khoảng tin cậy bootstrap 95\% ($n=1.000$) trên tập test và so sánh ghép cặp giữa các cấu hình \\
 \texttt{src/make\_figures.py} & Gom kết quả vào \texttt{bundle.json} và xuất 7 biểu đồ trong \texttt{figures/} \\
 \texttt{tests/test\_pipeline.py}, \texttt{tests/test\_analysis.py} & Bộ 21 kiểm thử đơn vị tự động bằng \texttt{pytest} \\
-\texttt{notebooks/DATH\_MEG\_Colab.ipynb} & Notebook chạy toàn bộ thí nghiệm trên Google Colab (T4 GPU) \\
+\texttt{notebooks/}\allowbreak\texttt{DATH\_MEG\_Colab.ipynb} & Notebook chạy toàn bộ thí nghiệm trên Google Colab (T4 GPU) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Lệnh tái lập toàn bộ thực nghiệm trên GPU:
+{\scriptsize
 \begin{verbatim}
 python -m pytest -q tests/
 python src/meg_pipeline.py run-all --data data/LibriBrain --out results --train-runs 30
@@ -32,3 +33,4 @@ python src/analysis_bootstrap.py --results results --out results/bootstrap.json 
 python src/make_figures.py bundle --results results --out results/bundle.json
 python src/make_figures.py figures --bundle results/bundle.json --out figures
 \end{verbatim}
+}

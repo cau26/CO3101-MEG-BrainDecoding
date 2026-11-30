@@ -21,7 +21,6 @@ archive/
 *.zip
 
 # Keep folder structure & final experiment artifacts
-!checkpoints/.gitkeep
 !data/.gitkeep
 !results/**/best.pt
 !results/**/test_predictions.npz

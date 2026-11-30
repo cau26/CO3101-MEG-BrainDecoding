@@ -25,10 +25,8 @@
 ├── data/                   # Dữ liệu LibriBrain tải về (gitignored)
 ├── results/                # Kết quả thí nghiệm (CSV, JSON, test_predictions, best.pt)
 ├── figures/                # Biểu đồ xuất ra cho báo cáo
-├── checkpoints/            # Thư mục lưu checkpoint chọn lọc để nộp
-├── report/                 # Đặt template LaTeX báo cáo cuối kỳ tại đây
-├── docs/                   # Tài liệu kế hoạch môn học, tiến độ, việc còn thiếu
-├── archive/                # Tài liệu/notebook Colab & tuần 7 cũ
+├── report/                 # Báo cáo cuối kỳ (LaTeX & PDF)
+├── docs/                   # Kế hoạch môn học và báo cáo tiến độ tuần 7
 ├── pyproject.toml
 └── requirements.txt
 ```

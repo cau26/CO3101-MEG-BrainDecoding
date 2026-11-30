@@ -1,5 +1,5 @@
-# Install PyTorch with CUDA first for local NVIDIA GPU (e.g., RTX 4060):
-#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+# Install PyTorch with CUDA first for local NVIDIA GPU (e.g., RTX 50xx needs cu128+):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
 # Then install the remaining dependencies:
 pnpl==0.2.0
 numpy>=1.26

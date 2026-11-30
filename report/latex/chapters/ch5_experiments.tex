@@ -2,24 +2,22 @@
 
 \subsection{\textbf{Experimental Setup}}
 
-\subsubsection{LLM and Prompt Configuration}
-\textit{(Cấu hình siêu tham số huấn luyện và lịch học.)}
+\subsubsection{Training Hyperparameters}
 
 Các mô hình được huấn luyện với \texttt{AdamW} ($\text{lr}=10^{-3}$, weight decay $10^{-4}$), lịch học \texttt{ReduceLROnPlateau} (hệ số $0{,}5$, patience $2$), cắt chuẩn gradient $1{,}0$ và độ chính xác hỗn hợp \texttt{float16}. Kích thước lô là $32$ (Speech), $256$ (Phoneme A1--A5) và $32$ nhóm (Phoneme G100). Thứ tự chạy là Speech (A0, A1, A3, A4, A2, A5) rồi đến Phoneme (A0, A1, A3, A4, G100, A2, A5).
 
 \subsubsection{Execution Limits and Reproducibility}
 Toàn bộ thí nghiệm được thực thi trên \textbf{Google Colab với GPU NVIDIA Tesla T4 ($15\,\text{GiB}$ VRAM)}, Python 3.13.16, PyTorch 2.14.1+cu130 và \texttt{pnpl 0.2.0} (ghi nhận trong \texttt{results/environment.json}). Mọi lần chạy cố định \texttt{seed = 42} và chỉ đánh giá tập test (\texttt{Sherlock1} phiên 12) đúng một lần với checkpoint tốt nhất trên tập validation.
 
-\subsection{\textbf{Benchmark Baseline Results}}
+\subsection{\textbf{Main Results}}
 
-\subsubsection{Execution Environment}
+\subsubsection{Training Time}
 Thời gian huấn luyện mỗi cấu hình Speech rất nhanh nhờ \texttt{DataStore} trên GPU ($2{,}1$--$3{,}7$ phút/cấu hình). Với Phoneme A1--A5 ($462.400$ cửa sổ train), mỗi cấu hình mất $9{,}7$--$14{,}9$ phút; riêng G100 chỉ mất $3{,}1$ phút cho $57$ epoch ($4.642$ nhóm/epoch).
 
 \subsubsection{Metrics}
 Độ đo chính là \textbf{F1-macro} trên tập test. Các độ đo phụ gồm Accuracy, Balanced Accuracy, F1 từng lớp, ma trận nhầm lẫn và Top-5 accuracy (cho Phoneme). Khoảng tin cậy 95\% được ước lượng bằng bootstrap $1.000$ lần lấy mẫu lại trên tập test (\texttt{bootstrap.json}); riêng G100 báo cáo thêm trung bình $\pm$ độ lệch chuẩn qua $10$ cách gom nhóm ngẫu nhiên cố định.
 
-\subsubsection{Toy Diffusion 2D}
-\textit{(Kết quả thực nghiệm bài toán \textbf{Speech Detection}.)}
+\subsubsection{Speech Detection Results}
 
 Bảng~\ref{tab:speech_results} tổng hợp đầy đủ kết quả của 6 cấu hình Speech Detection trên tập test (\texttt{Sherlock1} phiên 12).
 
@@ -28,6 +26,7 @@ Bảng~\ref{tab:speech_results} tổng hợp đầy đủ kết quả của 6 c�
 \caption{Kết quả Speech Detection trên tập test (A0--A5) kèm khoảng tin cậy bootstrap 95\%}
 \label{tab:speech_results}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 \textbf{Cấu hình} & \textbf{F1-macro test} & \textbf{95\% CI (Bootstrap)} & \textbf{Acc.} & \textbf{Bal. Acc.} & \textbf{F1 Val} & \textbf{Best / Run Ep.} & \textbf{Thời gian} \\
@@ -39,7 +38,7 @@ A3 (+ instance norm) & 0,7183 & [0,7007; 0,7325] & 0,8037 & 0,7036 & 0,7295 & 11
 A4 (+ trọng số lớp) & 0,7328 & [0,7159; 0,7464] & 0,8014 & 0,7292 & 0,7323 & 20 / 26 & 3,2 phút \\
 A5 (+ tăng cường) & 0,7266 & [0,7115; 0,7412] & 0,7899 & 0,7307 & 0,7362 & 21 / 27 & 3,7 phút \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \textbf{Nhận xét Speech Detection:}
@@ -50,8 +49,7 @@ A5 (+ tăng cường) & 0,7266 & [0,7115; 0,7412] & 0,7899 & 0,7307 & 0,7362 & 2
   \item \textbf{Tăng cường dữ liệu (A5)} không cải thiện hiệu năng ($0{,}7266$ so với $0{,}7328$ của A4) do $15{,}37$ giờ dữ liệu của cùng một người tham gia chưa gây quá khớp nghiêm trọng với mô hình nhỏ.
 \end{itemize}
 
-\subsubsection{Reduced Fashion-MNIST}
-\textit{(Kết quả thực nghiệm bài toán \textbf{Phoneme Classification}.)}
+\subsubsection{Phoneme Classification Results}
 
 Bảng~\ref{tab:phoneme_results} tổng hợp kết quả của toàn bộ 7 cấu hình Phoneme Classification trên tập test.
 
@@ -60,6 +58,7 @@ Bảng~\ref{tab:phoneme_results} tổng hợp kết quả của toàn bộ 7 c�
 \caption{Kết quả Phoneme Classification (39 lớp) trên tập test (A0--A5 và G100)}
 \label{tab:phoneme_results}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 \textbf{Cấu hình} & \textbf{F1-macro test} & \textbf{95\% CI / Std} & \textbf{Acc.} & \textbf{Bal. Acc.} & \textbf{Top-5} & \textbf{Best / Run Ep.} & \textbf{Thời gian} \\
@@ -72,14 +71,14 @@ A4 (+ trọng số lớp) & 0,0424 & [0,0386; 0,0465] & 0,0756 & 0,0459 & 0,3156
 A5 (+ tăng cường) & 0,0454 & [0,0414; 0,0493] & 0,0736 & 0,0473 & 0,3123 & 17 / 23 & 13,1 phút \\
 \textbf{G100 (TB 100 cửa sổ)} & \textbf{0,4879} & $\mathbf{0{,}4768 \pm 0{,}0278}$ & \textbf{0,5978} & \textbf{0,5077} & \textbf{0,9321} & 46 / 57 & 3,1 phút \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \textbf{Nhận xét Phoneme Classification:}
 \begin{itemize}
   \item Trên \textbf{từng cửa sổ đơn lẻ $0{,}5\,\text{s}$ (A1--A5)}, F1-macro chỉ đạt $0{,}0375$--$0{,}0454$ (mốc ngẫu nhiên theo tỉ lệ lớp là $0{,}0256$). Top-5 accuracy ($0{,}3123$--$0{,}3406$) xấp xỉ mức đoán 5 âm vị phổ biến nhất, chứng tỏ tỉ lệ tín hiệu trên nhiễu (SNR) ở một cửa sổ đơn lẻ rất thấp.
   \item Trọng số lớp (A4: $0{,}0424$) và tăng cường dữ liệu (A5: $0{,}0454$) giúp tăng nhẹ F1-macro trên từng cửa sổ đơn lẻ bằng cách giảm thiên lệch về lớp \texttt{ah} (nhưng làm giảm nhẹ Accuracy và Top-5 do dự đoán dàn trải sang lớp hiếm).
-  \item \textbf{Gom nhóm 100 cửa sổ (G100)} tạo ra bước nhảy vọt: F1-macro trên tập test tăng từ $0{,}0381$ (A3) lên \textbf{0,4879} (F1 validation $0{,}5994$; trung bình qua 10 lần gom trên test $0{,}4768 \pm 0{,}0278$), Accuracy đạt \textbf{0,5978} và Top-5 đạt \textbf{0,9321}. Kết quả này nằm trong vùng $35\%$--$66\%$ của các công trình gần đây trên LibriBrain~\cite{suzuki2025,zuazo2025,chien2026} và lý giải trực tiếp vì sao việc lấy trung bình nhiều cửa sổ để tăng SNR $\approx 10\times$ là yếu tố then chốt.
+  \item \textbf{Gom nhóm 100 cửa sổ (G100)} tạo ra bước nhảy vọt: F1-macro trên tập test tăng từ $0{,}0381$ (A3) lên \textbf{0,4879} (F1 validation $0{,}5994$; trung bình qua 10 lần gom trên test $0{,}4768 \pm 0{,}0278$), Accuracy đạt \textbf{0,5978} và Top-5 đạt \textbf{0,9321}. Con số này cùng bậc với vùng $35\%$--$66\%$ mà các công trình gần đây báo cáo trên LibriBrain~\cite{suzuki2025,zuazo2025,chien2026}; tuy nhiên hai bên không so sánh trực tiếp được vì nhóm đo trên tập test công khai (Sherlock1 phiên 12) với $30/84$ bản ghi train, còn các công trình kia đo trên tập holdout của cuộc thi. Kết quả vẫn cho thấy rõ việc lấy trung bình nhiều cửa sổ để tăng SNR (nhiễu không tương quan giảm khoảng $\sqrt{100}=10$ lần về biên độ) là yếu tố then chốt.
 \end{itemize}
 
 \begin{figure}[H]
@@ -89,8 +88,7 @@ A5 (+ tăng cường) & 0,0454 & [0,0414; 0,0493] & 0,0736 & 0,0473 & 0,3123 & 1
 \label{fig:f1_test}
 \end{figure}
 
-\subsubsection{Using Baselines Inside the Loop}
-\textit{(So sánh ghép cặp bootstrap 95\% giữa các cấu hình A1--A5.)}
+\subsubsection{Paired Bootstrap Comparisons}
 
 Bảng~\ref{tab:paired_bootstrap} trình bày kết quả so sánh ghép cặp trên cùng $1.000$ mẫu bootstrap (từ \texttt{bootstrap.json}), giúp kiểm chứng ý nghĩa thống kê của từng thay đổi đơn lẻ.
 
@@ -99,6 +97,7 @@ Bảng~\ref{tab:paired_bootstrap} trình bày kết quả so sánh ghép cặp t
 \caption{So sánh ghép cặp bootstrap 95\% giữa các cấu hình trên tập test ($n_{\text{boot}}=1.000$)}
 \label{tab:paired_bootstrap}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llccc@{}}
 \toprule
 \textbf{Tác vụ} & \textbf{Phép so sánh} & \textbf{Chênh lệch $\Delta$ F1} & \textbf{95\% CI của $\Delta$} & \textbf{Tỉ lệ $\Delta > 0$} \\
@@ -113,16 +112,15 @@ Bảng~\ref{tab:paired_bootstrap} trình bày kết quả so sánh ghép cặp t
 & A4 vs A3 (Thêm trọng số $1/\sqrt{n}$) & $+0{,}0044$ & $[+0{,}0002;\ +0{,}0090]$ & 97,7\% \\
 & A5 vs A4 (Thêm tăng cường) & $+0{,}0030$ & $[-0{,}0022;\ +0{,}0074]$ & 86,8\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Kết quả ghép cặp cho thấy trên \textbf{Speech}: việc bỏ PCA (A2 vs A1, $+0{,}0147$, 95\% CI hoàn toàn dương) và thêm trọng số lớp (A4 vs A3, $+0{,}0145$, 95\% CI hoàn toàn dương) cải thiện có ý nghĩa thống kê ($100\%$ mẫu bootstrap dương); trong khi trên \textbf{Phoneme} từng cửa sổ, chỉ có trọng số lớp (A4 vs A3, $+0{,}0044$, 95\% CI $[+0{,}0002;\ +0{,}0090]$) đạt cải thiện dương ở $97{,}7\%$ mẫu bootstrap.
 
-\subsubsection{Limitations of Baseline Results}
+\subsubsection{Why Single-Window Phoneme Decoding Is Hard}
 Ở chế độ từng cửa sổ đơn lẻ $0{,}5\,\text{s}$ (A1--A5), biên độ đáp ứng gợi âm vị (\textit{evoked response}) quá nhỏ so với nhiễu nền tự phát của não và nhiễu môi trường, nên mọi thay đổi về PCA, chuẩn hóa hay trọng số lớp chỉ tạo chênh lệch $<0{,}008$ F1-macro.
 
-\subsection{\textbf{End-to-End Loop Execution and Preliminary Findings}}
-\textit{(Đường cong huấn luyện và phân tích lỗi chi tiết cho cả hai bài toán.)}
+\subsection{\textbf{Training Curves and Error Analysis}}
 
 Hình~\ref{fig:val_curves} và Hình~\ref{fig:train_loss} minh họa quá trình hội tụ của F1-macro trên tập validation và giá trị loss trên tập train theo từng epoch. Với G100, F1-macro validation tăng ổn định tới $0{,}5994$ tại epoch 46 trước khi dừng sớm ở epoch 57, trong khi A1--A5 trên từng cửa sổ Phoneme bão hòa sớm quanh $0{,}04$--$0{,}05$.
 

@@ -15,19 +15,17 @@ Mã nguồn được tổ chức thành repository chuẩn hóa hỗ trợ cả 
   \item \texttt{results/}, \texttt{figures/}, \texttt{report/}: Lưu trữ kết quả thực nghiệm, biểu đồ và mã nguồn báo cáo LaTeX.
 \end{itemize}
 
-\subsection{\textbf{Core Infrastructure and Shared LLM Client}}
+\subsection{\textbf{Core Infrastructure}}
 
-\subsubsection{Unified Pydantic v2 Data Contracts}
-\textit{(Định nghĩa cấu hình và hợp đồng dữ liệu đầu ra.)}
+\subsubsection{Task Configuration}
 
 Các tham số tác vụ được khai báo tập trung trong \texttt{TASKS} (\texttt{speech}: $T=625$, $2$ lớp, batch $32$, $\text{lr}=10^{-3}$; \texttt{phoneme}: $T=125$, $39$ lớp, batch $256$, $\text{lr}=10^{-3}$) và cấu hình thí nghiệm trong \texttt{EXPERIMENTS} (A1--A5, G100). Kết quả chuẩn hóa đầu ra theo JSON (\texttt{info.json}, \texttt{history.json}, \texttt{val\_best.json}, \texttt{test.json}, \texttt{summary.json}, \texttt{bootstrap.json}), CSV (\texttt{summary.csv}) và NPZ (\texttt{test\_predictions.npz}).
 
-\subsubsection{Shared Multi-Provider LLM Client}
-\textit{(Thành phần nạp dữ liệu \texttt{DataStore} trên GPU.)}
+\subsubsection{GPU-Resident DataStore}
 
 Lớp \texttt{DataStore} đọc lần lượt từng tệp HDF5, trừ trung bình và chia độ lệch chuẩn theo từng kênh, cắt về $[-10, 10]$, rồi ghi trực tiếp vào tensor liên tục \texttt{self.X} kiểu \texttt{torch.float16} trên GPU ($306 \times 14.529.500$ mẫu tổng cộng trên 32 bản ghi $\approx 8{,}29\,\text{GiB}$). Nhờ vậy, các lô huấn luyện được cắt bằng chỉ số vector hóa ngay trên GPU mà không phát sinh nút thắt I/O đĩa.
 
-\subsubsection{Core Orchestrator and CLI}
+\subsubsection{Command-Line Interface}
 \texttt{src/meg\_pipeline.py} cung cấp giao diện dòng lệnh gồm 4 lệnh chính:
 \begin{itemize}
   \item \texttt{download}: Tải trước các tệp HDF5 và \texttt{events.tsv} từ Hugging Face.
@@ -36,45 +34,40 @@ Lớp \texttt{DataStore} đọc lần lượt từng tệp HDF5, trừ trung bì
   \item \texttt{selftest}: Sinh dữ liệu giả lập và chạy toàn bộ pipeline trong $\sim 2$ phút để kiểm tra tích hợp đầu--cuối.
 \end{itemize}
 
-\subsection{\textbf{Reasoning and Execution Agents}}
+\subsection{\textbf{Model, Training and Analysis Components}}
 
-\subsubsection{Planner, Idea Generator, and Novelty Checker}
-\textit{(Khối tiền xử lý \texttt{InputTransform} và phép chiếu PCA cố định.)}
+\subsubsection{Input Transform and Fixed PCA Projection}
 
 Lớp \texttt{InputTransform} đóng gói chuẩn hóa từng cửa sổ (tùy cấu hình A3--A5, G100), phép tăng cường dữ liệu (chỉ bật khi \texttt{training=True} ở A5) và phép chiếu PCA cố định $W \in \mathbb{R}^{306 \times K}$ dưới dạng \texttt{register\_buffer} để lưu kèm trực tiếp trong checkpoint \texttt{best.pt}.
 
-\subsubsection{Experiment Agent and Sandbox Runner}
-\textit{(Vòng lặp huấn luyện và đánh giá \texttt{train\_experiment}.)}
+\subsubsection{Training and Evaluation Loop}
 
 Huấn luyện sử dụng bộ tối ưu \texttt{AdamW} ($\text{lr}=10^{-3}$, weight decay $10^{-4}$), lịch học \texttt{ReduceLROnPlateau} giảm một nửa tốc độ học sau $2$ epoch không cải thiện F1-macro validation (tối thiểu $10^{-6}$), cắt chuẩn gradient ở $1{,}0$ và dừng sớm sau $5$ epoch (tối đa $30$ epoch; riêng G100 tối đa $80$ epoch, dừng sớm sau $10$). Checkpoint có F1-macro validation cao nhất được nạp lại để đánh giá duy nhất một lần trên tập test.
 
-\subsubsection{Review Agent}
-\textit{(Phân tích bootstrap và xuất biểu đồ tự động.)}
+\subsubsection{Bootstrap Analysis and Figure Generation}
 
 \texttt{src/analysis\_bootstrap.py} đọc \texttt{test\_predictions.npz} của các mô hình A1--A5, thực hiện lấy mẫu lại có hoàn lại $B=1.000$ lần theo đơn vị cửa sổ test (giữ nguyên $625$ điểm thời gian trong mỗi cửa sổ speech) với cùng chỉ số ngẫu nhiên cho mọi cấu hình để tính khoảng tin cậy 95\% và phân bố hiệu số ghép cặp. \texttt{src/make\_figures.py} gom dữ liệu vào \texttt{bundle.json} và xuất 7 biểu đồ chuẩn hóa trong \texttt{figures/}.
 
-\subsection{Benchmark Templates}
+\subsection{\textbf{Task Implementations}}
 
-\subsubsection{Unified Output Format}
+\subsubsection{Shared Evaluation Metrics}
 Mọi tác vụ dùng chung hàm \texttt{metrics\_from\_cm} tính F1-macro trên các lớp có mặt trong nhãn thật hoặc nhãn dự đoán (trùng khớp quy ước \texttt{scikit-learn}), kèm accuracy, balanced accuracy và ma trận nhầm lẫn.
 
-\subsubsection{Toy Diffusion 2D}
-\textit{(Cài đặt chi tiết tác vụ Speech Detection.)}
+\subsubsection{Speech Detection}
 
 Cửa sổ dài $2{,}5\,\text{s}$ ($625$ mẫu) không chồng lấn; nhãn mặc định là \texttt{speech} ($1$), các khoảng \texttt{silence} và đoạn trước mốc chú thích đầu tiên gán nhãn \texttt{silence} ($0$). Đầu ra mô hình có dạng $(B, 2, 625)$, hàm mất mát cross-entropy tính trên từng điểm thời gian.
 
-\subsubsection{Reduced Fashion-MNIST}
-\textit{(Cài đặt chi tiết tác vụ Phoneme Classification và gom nhóm G100.)}
+\subsubsection{Phoneme Classification and G100 Grouping}
 
 Cửa sổ dài $0{,}5\,\text{s}$ ($125$ mẫu) bắt đầu tại mốc âm vị; loại bỏ \texttt{sil} và \texttt{oov\_S}, ánh xạ $39$ lớp ARPAbet. Đầu ra có thêm chỉ số top-5 accuracy. Với G100, các cửa sổ cùng lớp được gom từng nhóm $100$ và lấy trung bình trước khi đưa vào \texttt{InputTransform}.
 
 \subsection{\textbf{Unit and Integration Testing}}
 
-\subsubsection{Planner, Idea Generator, and Novelty Checker}
+\subsubsection{Model and Checkpoint Tests}
 Kiểm thử trong \texttt{tests/test\_pipeline.py} xác minh số lượng tham số chính xác cho từng biến thể \texttt{MEGCNN} ($259.202$; $283.943$; $423.335$), kích thước tensor đầu ra, lan truyền ngược không sinh gradient cho buffer PCA và phép biến đổi đồng nhất khi bỏ PCA ($K=306$).
 
-\subsubsection{Experiment Agent and Sandbox Runner}
+\subsubsection{Preprocessing, Labeling and Data Tests}
 Kiểm thử kiểm tra logic chuẩn hóa instance norm (trung bình $0$, phương sai $1$), phép tăng cường không sinh \texttt{NaN}, phép tính thống kê gộp khớp với dữ liệu nối liền, cắt cửa sổ từ \texttt{DataStore} khớp dữ liệu gốc và lưu/nạp checkpoint. Lệnh \texttt{selftest} xác minh toàn bộ luồng đầu--cuối trên dữ liệu giả lập.
 
-\subsubsection{Core Orchestrator, Review Agent, and Full-Repository Summary}
+\subsubsection{Metric and Bootstrap Tests}
 \texttt{tests/test\_analysis.py} gồm 3 kiểm thử xác minh \texttt{f1\_macro\_batch} trùng khớp \texttt{metrics\_from\_cm} đến $10^{-12}$, bootstrap giữ nguyên đơn vị cửa sổ speech và hiệu số ghép cặp của hai mô hình giống hệt nhau bằng $0$. Toàn bộ 21 kiểm thử đơn vị (\texttt{pytest}) đều đạt trước khi chạy trên dữ liệu thật.

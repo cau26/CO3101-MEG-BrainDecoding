@@ -52,6 +52,8 @@
    .\scripts\run_local.ps1 -Stage test
    ```
 
+> **GPU 8 GB (vd. RTX 4060/5060 Laptop):** kho dữ liệu 30 bản ghi cần ~8,3 GB nên không vừa VRAM. Pipeline tự phát hiện và giữ dữ liệu trên RAM (cần máy ≥ 16 GB RAM), chỉ chuyển từng lô lên GPU; có thể ép bằng `--store-device cpu`. RTX 50xx cần PyTorch bản `cu128` trở lên (script cài đặt đã dùng `cu128`).
+
 ## Chạy toàn bộ pipeline Local
 
 ```powershell

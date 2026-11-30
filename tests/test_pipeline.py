@@ -152,6 +152,18 @@ def test_datastore_and_windows_roundtrip():
         ref = np.clip((raw - mean[:, None]) / std[:, None], -mp.CLIP, mp.CLIP)
         win = store.windows(torch.tensor([store.offset(keys[1]) + 1000]), 125)[0].numpy()
         assert np.allclose(win, ref, atol=1e-4)
+        # kho giu tren RAM (store_device=cpu) phai cho cung cua so va nhan nhu kho mac dinh
+        store_cpu = mp.DataStore(d, keys, mean, std, torch.device("cpu"), dtype=torch.float32,
+                                 store_device="cpu")
+        st = torch.tensor([store.offset(keys[0]) + 7, store.offset(keys[1]) + 1000])
+        assert torch.equal(store_cpu.windows(st, 125), store.windows(st, 125))
+        assert store_cpu.store_device.type == "cpu"
+
+
+def test_pick_store_device_without_cuda():
+    cpu = torch.device("cpu")
+    assert mp.pick_store_device("auto", cpu, 10 ** 12) == cpu
+    assert mp.pick_store_device("cpu", torch.device("cuda"), 1) == cpu
 
 
 def test_checkpoint_roundtrip(tmp_path):

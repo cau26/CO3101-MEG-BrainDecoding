@@ -1,7 +1,5 @@
-# Thư mục Báo cáo Cuối kỳ (LaTeX)
+# Báo cáo cuối kỳ
 
-Đặt toàn bộ mã nguồn **LaTeX template** của nhóm/khoa vào thư mục `report/` này (ví dụ: `main.tex`, `chapters/`, `refs.bib`, `hcmut.cls`, v.v.).
-
-- Bản PDF tham khảo trước đó được lưu ở `Bao_cao_cuoi_ky_Nhom1_draft.pdf`.
-- Các biểu đồ từ pipeline được xuất ra ở `../figures/` (`fig1_f1_test.png` … `fig7_phoneme_distribution.png`).
-- Các số liệu tổng hợp nằm ở `../results/` (`summary.csv`, `bootstrap.json`, `bundle.json`, `tong_hop.csv`).
+- **Bản nộp:** `Bao_cao_cuoi_ky_Nhom1.pdf` (biên dịch từ `latex/report.tex`).
+- **Mã nguồn LaTeX:** thư mục `latex/` (mẫu báo cáo HCMUT). Biên dịch: `latexmk -pdf -shell-escape report.tex` (cần `-shell-escape` cho gói `minted`; Overleaf đã bật sẵn).
+- Biểu đồ lấy từ `../figures/`, số liệu từ `../results/` (`summary.csv`, `bootstrap.json`, `bundle.json`).
